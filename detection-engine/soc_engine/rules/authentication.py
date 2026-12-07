@@ -98,6 +98,7 @@ class BruteForce(Rule):
     tactic = "Credential Access"
     mitre = ("T1110.001",)
     base_severity = "medium"
+    base_confidence = "medium"
     expected_result = (
         "One alert per burst of failed logons against one account from one source, with every "
         "failure as evidence."
@@ -174,6 +175,7 @@ class PasswordSpray(Rule):
     tactic = "Credential Access"
     mitre = ("T1110.003",)
     base_severity = "medium"
+    base_confidence = "medium"
     expected_result = (
         "One alert per spraying burst from one source, listing the accounts tried."
     )
@@ -253,6 +255,7 @@ class SuccessAfterFailures(Rule):
     tactic = "Initial Access"
     mitre = ("T1110.001", "T1078", "T1078.002", "T1078.003")
     base_severity = "high"
+    base_confidence = "medium"
     expected_result = (
         "One alert when the guessing seems to have worked: the failures and the success as "
         "evidence, and the new logon ID so later activity in that session can be linked."

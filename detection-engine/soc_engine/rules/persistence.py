@@ -138,6 +138,7 @@ class SuspiciousScheduledTask(Rule):
     tactic = "Persistence"
     mitre = ("T1053.005", "T1036.004")
     base_severity = "medium"
+    base_confidence = "medium"
     expected_result = (
         "One alert per suspicious task, naming the task, its action and every sign found. The "
         "creator's logon ID links it to the logon session that created it."
@@ -278,6 +279,7 @@ class RegistryAutostart(Rule):
     tactic = "Persistence"
     mitre = ("T1547.001", "T1037.001", "T1547.004")
     base_severity = "medium"
+    base_confidence = "low"
     expected_result = (
         "One alert per autostart value set, naming the key, the program it starts and the "
         "process that wrote it."
@@ -357,6 +359,7 @@ class StartupFolderFile(Rule):
     tactic = "Persistence"
     mitre = ("T1547.001",)
     base_severity = "medium"
+    base_confidence = "low"
     expected_result = "One alert per file, naming the file and the process that wrote it."
     false_positives = (
         "Some installers put a shortcut (.lnk) in the Startup folder. A shortcut written by a "
@@ -424,6 +427,7 @@ class SuspiciousService(Rule):
     tactic = "Persistence"
     mitre = ("T1543.003",)
     base_severity = "high"
+    base_confidence = "medium"
     expected_result = "One alert per suspicious service, naming the service and its command."
     false_positives = (
         "Some installers and remote-support tools register a temporary service that runs from "

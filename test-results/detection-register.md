@@ -10,30 +10,30 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 - **Public datasets:** sbousseaden/EVTX-ATTACK-SAMPLES @ `4ceed2f` (GPL-3.0); OTRF/Security-Datasets @ `d9d40ef` (MIT). Files are listed in `soc_engine/datasets.py`.
 - **Scenario 6 (multi-stage attack)** is covered by these rules together:
   `tests/test_rules_engine.py::test_multi_stage_attack_every_stage_detected`. Phase 4 correlates the stages into one incident.
-- **Base severity** is each rule's starting point; Phase 5 calculates the final severity
-  and confidence.
+- **Base severity** and **base confidence** are each rule's starting points;
+  `soc_engine.severity` (Phase 5) calculates the final severity and confidence.
 - **Wazuh and Sigma versions** of these detections (pending lab validation) are in
   [wazuh-sigma-register.md](wazuh-sigma-register.md).
 
 ## Summary
 
-| Rule ID | Name | Scenario | MITRE ATT&CK | Base severity | Public datasets: expected / actual alerts |
-|---|---|---|---|---|---|
-| PY-AUTH-001 | Repeated failed logons for one account | 1 Brute force | T1110.001 | medium | 0 / 0 |
-| PY-AUTH-002 | Failed logons for many accounts from one source | 1 Brute force | T1110.003 | medium | 0 / 0 |
-| PY-AUTH-003 | Successful logon after repeated failures | 1 Brute force | T1110.001, T1078, T1078.002, T1078.003 | high | 0 / 0 |
-| PY-PS-001 | Suspicious PowerShell command line | 2 Suspicious PowerShell | T1059.001, T1027.010, T1105, T1564.003 | medium | 0 / 0 |
-| PY-PS-002 | PowerShell script block downloads or decodes code and runs it | 2 Suspicious PowerShell | T1059.001, T1105, T1140 | high | 0 / 0 |
-| PY-PS-003 | Office application started a shell or script interpreter | 2 Suspicious PowerShell | T1204.002, T1059, T1059.001, T1059.003, T1059.005, T1059.007, T1218.005, T1218.010, T1218.011 | high | 0 / 0 |
-| PY-PERS-001 | Suspicious scheduled task created | 3 Persistence | T1053.005, T1036.004 | medium | 2 / 2 |
-| PY-PERS-002 | Program added to a registry autostart location | 3 Persistence | T1547.001, T1037.001, T1547.004 | medium | 1 / 1 |
-| PY-PERS-003 | File created in a Startup folder | 3 Persistence | T1547.001 | medium | 0 / 0 |
-| PY-PERS-004 | New service that starts a shell, script or user-folder program | 3 Persistence | T1543.003 | high | 0 / 0 |
-| PY-NET-001 | Regular repeated connections (possible C2 beaconing) | 4 Network investigation | T1071.001, T1071.004 | medium | 0 / 0 |
-| PY-NET-002 | Script interpreter or system tool reaching out to the network | 4 Network investigation | T1059, T1059.001, T1105, T1218.005, T1218.010, T1218.011 | medium | 1 / 1 |
-| PY-NET-003 | Connections to many ports on one host (port scan) | 4 Network investigation | T1046 | medium | 0 / 0 |
-| PY-ACCT-001 | Member added to a privileged group | 5 Account and privilege monitoring | T1098 | high | 2 / 2 |
-| PY-ACCT-002 | New account added to a privileged group soon after creation | 5 Account and privilege monitoring | T1136, T1136.001, T1136.002, T1098 | high | 0 / 0 |
+| Rule ID | Name | Scenario | MITRE ATT&CK | Base severity | Base confidence | Public datasets: expected / actual alerts |
+|---|---|---|---|---|---|---|
+| PY-AUTH-001 | Repeated failed logons for one account | 1 Brute force | T1110.001 | medium | medium | 0 / 0 |
+| PY-AUTH-002 | Failed logons for many accounts from one source | 1 Brute force | T1110.003 | medium | medium | 0 / 0 |
+| PY-AUTH-003 | Successful logon after repeated failures | 1 Brute force | T1110.001, T1078, T1078.002, T1078.003 | high | medium | 0 / 0 |
+| PY-PS-001 | Suspicious PowerShell command line | 2 Suspicious PowerShell | T1059.001, T1027.010, T1105, T1564.003 | medium | medium | 0 / 0 |
+| PY-PS-002 | PowerShell script block downloads or decodes code and runs it | 2 Suspicious PowerShell | T1059.001, T1105, T1140 | high | medium | 0 / 0 |
+| PY-PS-003 | Office application started a shell or script interpreter | 2 Suspicious PowerShell | T1204.002, T1059, T1059.001, T1059.003, T1059.005, T1059.007, T1218.005, T1218.010, T1218.011 | high | high | 0 / 0 |
+| PY-PERS-001 | Suspicious scheduled task created | 3 Persistence | T1053.005, T1036.004 | medium | medium | 2 / 2 |
+| PY-PERS-002 | Program added to a registry autostart location | 3 Persistence | T1547.001, T1037.001, T1547.004 | medium | low | 1 / 1 |
+| PY-PERS-003 | File created in a Startup folder | 3 Persistence | T1547.001 | medium | low | 0 / 0 |
+| PY-PERS-004 | New service that starts a shell, script or user-folder program | 3 Persistence | T1543.003 | high | medium | 0 / 0 |
+| PY-NET-001 | Regular repeated connections (possible C2 beaconing) | 4 Network investigation | T1071.001, T1071.004 | medium | low | 0 / 0 |
+| PY-NET-002 | Script interpreter or system tool reaching out to the network | 4 Network investigation | T1059, T1059.001, T1105, T1218.005, T1218.010, T1218.011 | medium | low | 1 / 1 |
+| PY-NET-003 | Connections to many ports on one host (port scan) | 4 Network investigation | T1046 | medium | medium | 0 / 0 |
+| PY-ACCT-001 | Member added to a privileged group | 5 Account and privilege monitoring | T1098 | high | medium | 2 / 2 |
+| PY-ACCT-002 | New account added to a privileged group soon after creation | 5 Account and privilege monitoring | T1136, T1136.001, T1136.002, T1098 | high | medium | 0 / 0 |
 
 ## PY-AUTH-001: Repeated failed logons for one account
 
@@ -49,6 +49,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1110.001 Brute Force: Password Guessing |
 | ATT&CK tactic (attack stage) | Credential Access |
 | Base severity | medium |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per burst of failed logons against one account from one source, with every failure as evidence. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | A device or service still using an old password (phone mail client, mapped drive, scheduled task after a password change) fails again and again. A source that is the user's own device, with 'wrong password' only after a recent password change, is usually benign. |
@@ -69,6 +70,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1110.003 Brute Force: Password Spraying |
 | ATT&CK tactic (attack stage) | Credential Access |
 | Base severity | medium |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per spraying burst from one source, listing the accounts tried. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | A shared or kiosk computer where several users mistype their passwords, or a misconfigured application server trying a list of service accounts. Check whether the source is a known shared device or server. |
@@ -89,6 +91,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1110.001 Brute Force: Password Guessing<br>T1078 Valid Accounts<br>T1078.002 Valid Accounts: Domain Accounts<br>T1078.003 Valid Accounts: Local Accounts |
 | ATT&CK tactic (attack stage) | Initial Access |
 | Base severity | high |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert when the guessing seems to have worked: the failures and the success as evidence, and the new logon ID so later activity in that session can be linked. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | A user who forgot their password, tried several times and then got it right; check the source, the time of day and what the session did next. |
@@ -109,6 +112,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1059.001 Command and Scripting Interpreter: PowerShell<br>T1027.010 Obfuscated Files or Information: Command Obfuscation<br>T1105 Ingress Tool Transfer<br>T1564.003 Hide Artifacts: Hidden Window |
 | ATT&CK tactic (attack stage) | Execution |
 | Base severity | medium |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per suspicious PowerShell start, with the decoded command, the user, the parent process and the logon ID. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Management tools (SCCM, Intune, monitoring agents, installers) start PowerShell hidden, with a policy bypass or with an encoded command. Check the parent process, the user and the decoded text; known management parents can be allow-listed. |
@@ -129,6 +133,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1059.001 Command and Scripting Interpreter: PowerShell<br>T1105 Ingress Tool Transfer<br>T1140 Deobfuscate/Decode Files or Information |
 | ATT&CK tactic (attack stage) | Execution |
 | Base severity | high |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per matching script block, with the URL when one is present. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Installers and admin bootstrap scripts (for example package-manager installers) download a script and run it with Invoke-Expression. Check the URL's domain, the script path and who ran it. |
@@ -149,6 +154,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1204.002 User Execution: Malicious File<br>T1059 Command and Scripting Interpreter<br>T1059.001 Command and Scripting Interpreter: PowerShell<br>T1059.003 Command and Scripting Interpreter: Windows Command Shell<br>T1059.005 Command and Scripting Interpreter: Visual Basic<br>T1059.007 Command and Scripting Interpreter: JavaScript<br>T1218.005 System Binary Proxy Execution: Mshta<br>T1218.010 System Binary Proxy Execution: Regsvr32<br>T1218.011 System Binary Proxy Execution: Rundll32 |
 | ATT&CK tactic (attack stage) | Execution |
 | Base severity | high |
+| Base confidence (signal specificity) | high |
 | Expected result | One alert per child process, naming the Office parent and mapping the child's own technique as well as T1204.002. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Some add-ins and line-of-business macros start cmd or PowerShell. Check the document the user opened, the child's command line and whether other users run the same macro. |
@@ -169,6 +175,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1053.005 Scheduled Task/Job: Scheduled Task<br>T1036.004 Masquerading: Masquerade Task or Service |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | medium |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per suspicious task, naming the task, its action and every sign found. The creator's logon ID links it to the logon session that created it. Public datasets: 1 alert on schtask_create.zip; 1 alert on temp_scheduled_task_4698_4699.evtx; quiet on the other 5 files. |
 | Actual result | Public datasets: 1 alert on schtask_create.zip; 1 alert on temp_scheduled_task_4698_4699.evtx; quiet on the other 5 files. Matches the expected result. |
 | False-positive considerations | Software updaters register tasks that run from AppData (for example per-user cloud storage updaters), and admins schedule cmd or PowerShell maintenance scripts. Check the creator, the program's signature and whether a change request exists. |
@@ -189,6 +196,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder<br>T1037.001 Boot or Logon Initialization Scripts: Logon Script (Windows)<br>T1547.004 Boot or Logon Autostart Execution: Winlogon Helper DLL |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | medium |
+| Base confidence (signal specificity) | low |
 | Expected result | One alert per autostart value set, naming the key, the program it starts and the process that wrote it. Public datasets: 1 alert on cmd_userinitmprlogonscript_batch.zip; quiet on the other 6 files. |
 | Actual result | Public datasets: 1 alert on cmd_userinitmprlogonscript_batch.zip; quiet on the other 6 files. Matches the expected result. |
 | False-positive considerations | Installers and updaters add Run values all the time (cloud storage, chat and audio tools); these usually point into Program Files and get low severity. Check the program's signature and the process that wrote the value. |
@@ -209,6 +217,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | medium |
+| Base confidence (signal specificity) | low |
 | Expected result | One alert per file, naming the file and the process that wrote it. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Some installers put a shortcut (.lnk) in the Startup folder. A shortcut written by a signed installer from Program Files is usually benign. |
@@ -229,6 +238,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1543.003 Create or Modify System Process: Windows Service |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | high |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per suspicious service, naming the service and its command. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Some installers and remote-support tools register a temporary service that runs from a Temp folder. Check the service name, the account that installed it (4697) and whether a software deployment was running. |
@@ -249,6 +259,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1071.001 Application Layer Protocol: Web Protocols<br>T1071.004 Application Layer Protocol: DNS |
 | ATT&CK tactic (attack stage) | Command and Control |
 | Base severity | medium |
+| Base confidence (signal specificity) | low |
 | Expected result | One alert per program and destination that beacons, with the average interval and the jitter. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Update checks, telemetry, monitoring agents and keep-alive traffic are regular too. Check the program (signed? expected?), the destination's reputation (Phase 7) and whether the same pattern appears on many hosts. |
@@ -269,6 +280,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1059 Command and Scripting Interpreter<br>T1059.001 Command and Scripting Interpreter: PowerShell<br>T1105 Ingress Tool Transfer<br>T1218.005 System Binary Proxy Execution: Mshta<br>T1218.010 System Binary Proxy Execution: Regsvr32<br>T1218.011 System Binary Proxy Execution: Rundll32 |
 | ATT&CK tactic (attack stage) | Command and Control |
 | Base severity | medium |
+| Base confidence (signal specificity) | low |
 | Expected result | One alert per process, listing the destinations and DNS names it reached; the process GUID links it to the process-creation alert. Public datasets: 1 alert on discovery_sysmon_3_Invoke_UserHunter_SourceMachine.evtx; quiet on the other 6 files. |
 | Actual result | Public datasets: 1 alert on discovery_sysmon_3_Invoke_UserHunter_SourceMachine.evtx; quiet on the other 6 files. Matches the expected result. |
 | False-positive considerations | Admin scripts query domain controllers (LDAP 389, SMB 445) and download updates; certutil also fetches certificate revocation lists. Internal-only traffic gets low severity; check the script's parent process and user. |
@@ -289,6 +301,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1046 Network Service Discovery |
 | ATT&CK tactic (attack stage) | Discovery |
 | Base severity | medium |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per scanning burst, with the number of ports and the processes. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Vulnerability scanners and inventory tools scan on purpose; a client talking to a domain controller uses several ports, including dynamic RPC ports. Check the source against the list of approved scanners. |
@@ -309,6 +322,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1098 Account Manipulation |
 | ATT&CK tactic (attack stage) | Privilege Escalation |
 | Base severity | high |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per membership change, naming the group, the member SID and who made the change. Public datasets: 2 alerts on Network_Service_Guest_added_to_admins_4732.evtx; quiet on the other 6 files. |
 | Actual result | Public datasets: 2 alerts on Network_Service_Guest_added_to_admins_4732.evtx; quiet on the other 6 files. Matches the expected result. |
 | False-positive considerations | Helpdesk and IT staff add people to admin and remote-access groups as part of their job. Check for a change ticket, whether the actor is an IT account and whether the change was reverted. |
@@ -329,6 +343,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | MITRE ATT&CK | T1136 Create Account<br>T1136.001 Create Account: Local Account<br>T1136.002 Create Account: Domain Account<br>T1098 Account Manipulation |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | high |
+| Base confidence (signal specificity) | medium |
 | Expected result | One alert per privileged group the new account joins, with the creation and the group change as evidence. Public datasets: quiet on all 7 files. |
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | Onboarding a new administrator or creating a service account follows the same pattern. Check the change ticket and who created the account. |
