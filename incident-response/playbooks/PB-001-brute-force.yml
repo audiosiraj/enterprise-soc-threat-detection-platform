@@ -1,0 +1,44 @@
+# Response playbook (spec Part 8, "Brute force response").
+# "do" steps are for the analyst. Action steps are planned and run as a DRY RUN only (Phase 11);
+# every destructive action needs approval by a person other than the requester.
+# Checked by soc_engine.response.playbooks when loaded.
+id: PB-001
+name: Brute force and account misuse
+source: PROJECT_SPEC Part 8, Brute force response
+triggers:
+  rules: [PY-AUTH-001, PY-AUTH-002, PY-AUTH-003, PY-ACCT-001, PY-ACCT-002]
+steps:
+  - id: S1
+    do: Identify the affected account and its owner, and check whether the account is privileged.
+  - id: S2
+    do: >-
+      Review the authentication history of the account and of the source address for the last
+      7 days - the 4625 failure reasons and the 4624 logon types and sources.
+  - id: S3
+    action: collect_evidence
+    for_each: incident_hosts
+    why: Preserve the evidence before anything changes.
+  - id: S4
+    action: block_ip
+    for_each: external_sources
+    if_rules: [PY-AUTH-001, PY-AUTH-002, PY-AUTH-003]
+    why: Stop further guessing from an internet address. An internal source is investigated, not blocked.
+  - id: S5
+    action: disable_account
+    for_each: accounts
+    if_rules: [PY-AUTH-003]
+    why: A guess worked, so the attacker may hold the password.
+  - id: S6
+    action: disable_account
+    for_each: new_accounts
+    if_rules: [PY-ACCT-002]
+    why: An account nobody approved can be a backdoor.
+  - id: S7
+    action: remove_group_member
+    for_each: group_members
+    if_rules: [PY-ACCT-001]
+    why: Undo a privileged group change that has no approved change ticket.
+  - id: S8
+    do: >-
+      Recommend account protection to the owner (password reset agreed out of band, MFA where
+      possible). Escalate to L2 if a logon succeeded or a privileged group changed.

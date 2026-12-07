@@ -1,0 +1,27 @@
+# Response playbook (spec Part 8, "Suspicious network connection response").
+# "do" steps are for the analyst. Action steps are a DRY RUN only (Phase 11); every destructive
+# action needs approval by a person other than the requester.
+id: PB-003
+name: Suspicious network connection
+source: PROJECT_SPEC Part 8, Suspicious network connection response
+triggers:
+  rules: [PY-NET-001, PY-NET-002, PY-NET-003]
+steps:
+  - id: S1
+    do: Identify the destination (address, port, DNS name) and the process and user behind the connection.
+  - id: S2
+    do: >-
+      Review the network evidence - connection times and their regularity (beaconing), DNS and
+      proxy logs, and other hosts that reached the same destination.
+  - id: S3
+    do: Assess reputation with the report's threat-intelligence results. No match is not proof of safety.
+  - id: S4
+    action: collect_evidence
+    for_each: incident_hosts
+  - id: S5
+    action: block_ip
+    for_each: external_destinations
+    why: Block only after the analyst has validated the destination. The approval records that validation.
+  - id: S6
+    do: Find the scanning process on the source host and check whether the scan was approved (asset list, change calendar).
+    if_rules: [PY-NET-003]

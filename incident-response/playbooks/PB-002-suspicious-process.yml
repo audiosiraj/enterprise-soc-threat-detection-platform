@@ -1,0 +1,39 @@
+# Response playbook (spec Part 8, "Suspicious process response"), including the persistence the
+# process created. "do" steps are for the analyst. Action steps are a DRY RUN only (Phase 11);
+# every destructive action needs approval by a person other than the requester.
+id: PB-002
+name: Suspicious process and persistence
+source: PROJECT_SPEC Part 8, Suspicious process response
+triggers:
+  rules: [PY-PS-001, PY-PS-002, PY-PS-003, PY-PERS-001, PY-PERS-002, PY-PERS-003, PY-PERS-004]
+steps:
+  - id: S1
+    do: >-
+      Identify the process - its image, command line (decode an encoded command), user, logon
+      session and hash.
+  - id: S2
+    action: collect_evidence
+    for_each: incident_hosts
+    why: Preserve the process tree, script blocks and written files before anything changes.
+  - id: S3
+    do: Investigate the parent process and what the process started next (child processes, files, connections).
+  - id: S4
+    action: stop_process
+    for_each: processes
+    why: Only while it still runs and does harm. Stopping it loses its memory, which is evidence.
+  - id: S5
+    action: disable_task
+    for_each: tasks
+  - id: S6
+    action: remove_autostart
+    for_each: autostarts
+  - id: S7
+    action: disable_service
+    for_each: services
+  - id: S8
+    action: quarantine_file
+    for_each: files
+  - id: S9
+    do: >-
+      Recommend containment - isolate the host if the process ran a payload, and search other
+      hosts for the same command line, task, autostart value or file.
