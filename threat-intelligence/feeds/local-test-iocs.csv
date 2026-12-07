@@ -1,0 +1,8 @@
+indicator,type,verdict,category,confidence,first_seen,expires,description,reference
+203.0.113.80,ip,malicious,command-and-control,high,2026-01-05,2026-12-31,TEST indicator: the scenario 6 C2 server (RFC 5737 documentation address),tests/scenario6_dataset.py
+cdn.example.net,domain,malicious,command-and-control,high,2026-01-05,2026-12-31,TEST indicator: the scenario 6 C2 domain (RFC 2606 reserved name),tests/scenario6_dataset.py
+203.0.113.50,ip,suspicious,password guessing,medium,2025-03-01,2025-09-01,"TEST indicator: reported for password guessing in 2025, then expired: shows that old intelligence no longer counts",tests/scenario6_dataset.py
+198.51.100.0/24,cidr,suspicious,test hosting range,low,2026-01-01,2026-12-31,TEST indicator: a whole documentation network (RFC 5737) to show range matching,tests/test_threatintel.py
+payload.example.org,domain,malicious,malware delivery,high,2026-01-01,2026-12-31,TEST indicator: a reserved name (RFC 2606) whose subdomains match too,tests/test_threatintel.py
+http://payload.example.org/stage2.ps1,url,malicious,malware delivery,high,2026-01-01,2026-12-31,TEST indicator: a download URL (reserved name),tests/test_threatintel.py
+7ec7485e1a5827eef804c5db5f1350a4c58b7c33b5bf8ecf7ab8ef828d9946c9,sha256,malicious,test file,high,2026-01-01,,TEST indicator: SHA-256 of the text 'soc-platform TEST indicator: not malware' (no expiry: a hash never changes owner),tests/test_threatintel.py
