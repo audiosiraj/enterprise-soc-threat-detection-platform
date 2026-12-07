@@ -196,10 +196,15 @@ The project's independent Python detection engine. Run the commands from this fo
   next steps, containment ideas ...).
 - `answer.py`: claims citing events that do not exist or were not shown move to "unsupported".
   Engine fields (priority, verdict), commands and verdict statements are flagged.
-- `backends.py`: only test doubles. `mock` follows the rules; `mock-fooled` obeys injected
-  instructions, to show the checks. An external backend is refused without explicit
-  authorisation. The real model is a pending decision.
-- CLI: `..\.venv\Scripts\python.exe -m soc_engine.assistant FILE... [--backend mock-fooled] [--show-prompt]`.
+- `backends.py`: the test doubles. `mock` follows the rules; `mock-fooled` obeys injected
+  instructions, to show the checks.
+- `ollama.py`: a local model through Ollama on 127.0.0.1 (no proxy, no redirects). It refuses a
+  prompt that may not fit the context window. If Ollama is not running, the labelled test
+  double answers instead (`--no-fallback` stops instead).
+- `external.py`: an external API (Anthropic). Off unless `config/assistant.yml` sets
+  `enabled: true`. It accepts only input files whose SHA-256 matches the public dataset manifest,
+  and no `--baseline`. Settings: `settings.py` reads `config/assistant.yml`, which holds no keys.
+- CLI: `..\.venv\Scripts\python.exe -m soc_engine.assistant FILE... [--backend mock|mock-fooled|ollama|external] [--config FILE] [--no-fallback] [--show-prompt]`.
   Guardrails table: [ai-investigation/README.md](../ai-investigation/README.md).
 
 ## Phase 11: response playbooks, dry run only (`soc_engine.response`)

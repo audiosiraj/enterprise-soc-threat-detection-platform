@@ -9,6 +9,8 @@ summarise events (summary), timeline, next steps, explain ATT&CK (attack), draft
 (report_draft), summarise evidence (evidence) and containment suggestions (containment).
 """
 
+import copy
+
 MAX_ITEMS = 20  # items in one list
 MAX_TEXT = 1500  # characters in one text value
 MAX_CITATIONS = 20  # event IDs in one item
@@ -81,3 +83,26 @@ ANSWER_SCHEMA = {
     "properties": PROPERTIES,
 }
 ANSWER_KEYS = tuple(PROPERTIES)
+
+# Limits that a backend's constrained decoding may not support: Claude's structured outputs do
+# not support them, and Ollama's documentation does not say. answer.py enforces them anyway.
+LIMIT_KEYWORDS = ("maxLength", "minLength", "maxItems", "minItems", "pattern")
+
+
+def relaxed_schema(schema: dict | None = None) -> dict:
+    """A copy of the answer schema without the limit keywords: the "format" a backend enforces.
+
+    The prompt still shows the full schema, and check_answer() still checks every limit.
+    """
+    schema = ANSWER_SCHEMA if schema is None else schema
+    relaxed = {}
+    for key, value in schema.items():
+        if key in LIMIT_KEYWORDS:
+            continue
+        if key == "properties":  # field names, not keywords: keep every one
+            relaxed[key] = {name: relaxed_schema(field) for name, field in value.items()}
+        elif key == "items":
+            relaxed[key] = relaxed_schema(value)
+        else:
+            relaxed[key] = copy.deepcopy(value)  # a copy: changing it never changes ANSWER_SCHEMA
+    return relaxed

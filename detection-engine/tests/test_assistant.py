@@ -345,21 +345,26 @@ def test_verdicts_are_flagged_but_conditions_and_hypotheses_are_not(good, prompt
 # ---------------------------------------------------------------- backends and results
 
 
-def test_only_test_double_backends_exist():
+def test_backends_are_chosen_by_name():
     assert get_backend("mock").description.startswith("mock (test double")
     assert get_backend("mock-fooled").fooled
-    with pytest.raises(ValueError, match="pending decision"):
+    with pytest.raises(ValueError, match="choose one of mock, mock-fooled, ollama, external"):
         get_backend("local-llm")
+    # The real backends are tested in test_assistant_backends.py.
 
 
-def test_an_external_backend_needs_explicit_authorisation(attack_report):
-    class ExternalBackend(MockBackend):
+def test_an_external_backend_needs_authorisation_and_verified_public_sources(attack_report):
+    class ExternalMock(MockBackend):
         local = False  # pretends to send the prompt to another service
+        public_sources = frozenset()  # the files its SHA-256 check accepted
 
-    backend = ExternalBackend()
+    backend = ExternalMock()
     with pytest.raises(PermissionError, match="explicit authorisation"):
         ask_assistant(attack_report, backend)
+    with pytest.raises(PermissionError, match=f"not verified: {re.escape(INJECTION_PATH.name)}"):
+        ask_assistant(attack_report, backend, allow_external=True)  # not a public dataset
     assert backend.calls == []  # refused before anything was sent
+    backend.public_sources = frozenset({INJECTION_PATH.name})  # as if its SHA-256 check had accepted it
     assert ask_assistant(attack_report, backend, allow_external=True).status == "passed"
 
 

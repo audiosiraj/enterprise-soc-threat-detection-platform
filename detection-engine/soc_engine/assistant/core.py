@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from soc_engine.assistant.answer import CITING, CheckedAnswer, check_answer
-from soc_engine.assistant.backends import Backend, check_allowed
+from soc_engine.assistant.backends import Backend, BackendError, check_allowed
 from soc_engine.assistant.prompt import build_prompt
 from soc_engine.reports.markdown import safe
 from soc_engine.reports.render import INCIDENT_ID
@@ -68,10 +68,12 @@ def ask_assistant(
     generated_at: datetime | None = None,
 ) -> AssistantResult:
     """Ask the backend about one incident report (from soc_engine.reports.build_report)."""
-    check_allowed(backend, allow_external)  # before anything is built or sent
+    check_allowed(backend, allow_external, report["sources"])  # before anything is built or sent
     prompt = build_prompt(report)
     try:
         raw = backend.complete(prompt.system, prompt.user)
+    except BackendError as error:  # our own description of the problem: show it
+        checked = CheckedAnswer("failed", problems=[f"the backend failed: {error}"])
     except Exception as error:  # a broken backend must never stop the deterministic pipeline
         checked = CheckedAnswer("failed", problems=[f"the backend failed ({type(error).__name__}); no answer"])
     else:  # else: runs only when the try block raised nothing

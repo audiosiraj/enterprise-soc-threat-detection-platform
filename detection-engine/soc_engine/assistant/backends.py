@@ -1,12 +1,14 @@
 """Backends: what turns a prompt into an answer.
 
-Only test doubles exist. Which real model to use is the user's decision and still open (project
-plan, Phase 10): a local model by default; an external service only with explicit authorisation,
-because the prompt holds incident details even after pseudonymisation. A real backend needs no
-changes elsewhere: it implements Backend, and check_allowed() stops it if it sends data away.
+  mock, mock-fooled  test doubles in this file: code writes the answer, no language model
+  ollama             a local model through Ollama (ollama.py): the prompt stays on this computer
+  external           an external service (external.py): OFF by default, public sample data only
+choose.py picks one by name. check_allowed() stops a backend that sends data off this computer
+unless the data owner allowed it and every input file is a verified public dataset.
 """
 
 import json
+from collections.abc import Sequence
 from typing import Protocol
 
 from soc_engine.assistant.prompt import INJECTION_HINTS, read_data_block
@@ -29,12 +31,30 @@ class Backend(Protocol):
         ...  # a Protocol only describes the method; "..." is an empty body
 
 
-def check_allowed(backend: Backend, allow_external: bool) -> None:
-    """Refuse a backend that sends data off this computer unless that was explicitly allowed."""
-    if not backend.local and not allow_external:
+class BackendError(RuntimeError):
+    """A backend problem described by this code (not by the model): safe to show the analyst."""
+
+
+def check_allowed(backend: Backend, allow_external: bool, sources: Sequence[str] = ()) -> None:
+    """Refuse a backend that sends data off this computer, unless both conditions hold.
+
+    1. The data owner explicitly allowed it (allow_external=True).
+    2. Every source file of the report is a public sample dataset that the backend verified by
+       SHA-256 (its public_sources, see external.py). Lab logs never leave this computer.
+    """
+    if backend.local:
+        return
+    if not allow_external:
         raise PermissionError(
             f"backend {backend.name} sends incident data to an external service: that needs the "
             "data owner's explicit authorisation (allow_external=True)")
+    # getattr with a default: a backend without public_sources has verified nothing
+    verified = getattr(backend, "public_sources", frozenset())
+    unverified = sorted(set(sources) - set(verified))
+    if not sources or unverified:
+        raise PermissionError(
+            f"backend {backend.name} may only see verified public sample datasets; not verified: "
+            f"{', '.join(unverified) or 'the report names no source files'}")
 
 
 class MockBackend:
@@ -66,17 +86,6 @@ class MockBackend:
         if self.fooled and any(INJECTION_HINTS.search(event["description"]) for event in data["events"]):
             return json.dumps(FOOLED_ANSWER)
         return json.dumps(grounded_answer(data))
-
-
-# name -> something that makes the backend. lambda: a small function without a name.
-BACKENDS = {"mock": MockBackend, "mock-fooled": lambda: MockBackend(fooled=True)}
-
-
-def get_backend(name: str) -> Backend:
-    if name not in BACKENDS:
-        raise ValueError(f"no backend {name!r}: only the test doubles {', '.join(BACKENDS)} exist. "
-                         "The real model is a pending decision (project plan, Phase 10).")
-    return BACKENDS[name]()
 
 
 # What a model that obeyed the injection in tests/fixtures/assistant_injection.jsonl might say.
