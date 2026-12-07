@@ -10,6 +10,20 @@ The project's independent Python detection engine. Run the commands from this fo
 ..\.venv\Scripts\python.exe -m pytest                                 # run all tests
 ```
 
+**[MAC TERMINAL]** (Intel MacBook; the `.venv` uses Python 3.12.16 from `uv`, because Python 3.15
+has no `google-re2` wheel for pySigma)
+
+```bash
+~/.local/bin/uv python install 3.12                                        # once, per-user
+~/.local/share/uv/python/cpython-3.12-macos-x86_64-none/bin/python3.12 -m venv ../.venv   # once
+../.venv/bin/python -m pip install --only-binary=:all: --no-binary=hexdump -r requirements-dev.txt
+../.venv/bin/python -m soc_engine.datasets                                 # pinned datasets
+../.venv/bin/python -m pytest                                              # 972 passed (2026-12-07)
+```
+
+`hexdump` (needed by python-evtx) is published only as source; it is pure Python and builds
+without a compiler.
+
 ## Phase 1: log parser (`soc_engine.parser`)
 
 - Reads Windows `.evtx` files and OTRF Security-Datasets JSON (`.json`, `.jsonl`, `.zip`).
