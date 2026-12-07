@@ -4,3 +4,7 @@ python-evtx==0.8.1
 PyYAML==6.0.4
 # Phase 9: renders incident reports from a Markdown template (soc_engine/reports/templates)
 Jinja2==3.1.6
+# Phase 12: the read-only SOC dashboard (soc_engine.dashboard); Streamlit brings pandas and pyarrow
+streamlit==1.68.0
+# imported directly by the dashboard's charts (Streamlit also depends on it)
+altair==6.4.0
