@@ -1,0 +1,14 @@
+[project]
+name = "soc-engine"
+version = "0.1.0"
+description = "Independent Python detection engine for the enterprise mini-SOC project"
+# Developed on Python 3.14, but soc-server (Ubuntu 24.04) runs 3.12: no newer features allowed.
+requires-python = ">=3.12"
+dependencies = ["python-evtx==0.8.1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets the tests import soc_engine without installing the project.
+pythonpath = ["."]
+# -ra lists every skipped test and its reason at the end of the run.
+addopts = "-ra"

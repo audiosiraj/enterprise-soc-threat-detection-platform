@@ -1,0 +1,19 @@
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="FixtureApp"></Provider>
+<EventID Qualifiers="0">1000</EventID>
+<Version>0</Version>
+<Level>4</Level>
+<Task>0</Task>
+<Opcode>0</Opcode>
+<Keywords>0x80000000000000</Keywords>
+<TimeCreated SystemTime="2026-12-01 09:40:00+00:00"></TimeCreated>
+<EventRecordID>9001</EventRecordID>
+<Correlation ActivityID="" RelatedActivityID=""></Correlation>
+<Execution ProcessID="0" ThreadID="0"></Execution>
+<Channel>Application</Channel>
+<Computer>WS01.lab.local</Computer>
+<Security UserID=""></Security>
+</System>
+<EventData><Data>first value</Data>
+<Data>second value</Data>
+</EventData>
+</Event>
