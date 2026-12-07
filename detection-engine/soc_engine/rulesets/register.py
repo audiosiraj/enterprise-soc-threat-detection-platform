@@ -172,7 +172,9 @@ def render_register(custom: list[WazuhRule], collection, wazuh_results, sigma_re
         "|---|---|---|---|",
     ]
     sigma_by_python: dict[str, list[str]] = {}
-    for rule in collection.rules:
+    # pySigma returns rules in directory order, which differs between Windows and macOS;
+    # sorting by file name keeps the register identical on every OS.
+    for rule in sorted(collection.rules, key=lambda r: r.source.path.name):
         for python_id in python_counterpart(rule):
             sigma_by_python.setdefault(python_id, []).append(rule.title)
     for python_rule in ALL_RULES:

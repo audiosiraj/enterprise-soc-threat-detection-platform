@@ -22,9 +22,9 @@ Do not edit by hand: `tests/test_rulesets_register.py` fails when this file is o
 
 | Python rule | Name | Wazuh rules | Sigma rules |
 |---|---|---|---|
-| PY-AUTH-001 | Repeated failed logons for one account | 100100 | Failed Logon (Base Rule for Brute-Force Correlations); Brute Force - Failed Logons for One Account from One Source |
+| PY-AUTH-001 | Repeated failed logons for one account | 100100 | Brute Force - Failed Logons for One Account from One Source; Failed Logon (Base Rule for Brute-Force Correlations) |
 | PY-AUTH-002 | Failed logons for many accounts from one source | 100101 | Failed Logon (Base Rule for Brute-Force Correlations); Password Spray - Failed Logons for Many Accounts from One Source |
-| PY-AUTH-003 | Successful logon after repeated failures | 100102 | Brute-Force Burst (Building Block for the Success-After-Brute-Force Rule); Successful Logon (Base Rule for the Success-After-Failures Correlation); Successful Logon After a Brute-Force Burst |
+| PY-AUTH-003 | Successful logon after repeated failures | 100102 | Brute-Force Burst (Building Block for the Success-After-Brute-Force Rule); Successful Logon After a Brute-Force Burst; Successful Logon (Base Rule for the Success-After-Failures Correlation) |
 | PY-PS-001 | Suspicious PowerShell command line | 100110, 100111, 100112 | PowerShell Download Cradle in the Command Line; PowerShell Started With an Encoded Command; PowerShell With a Hidden Window and the Execution Policy Switched Off |
 | PY-PS-002 | PowerShell script block downloads or decodes code and runs it | 100113, 100114 | PowerShell Script Block Downloads or Decodes Code and Runs It |
 | PY-PS-003 | Office application started a shell or script interpreter | 100115 | Office Application Starts a Script Interpreter |
@@ -34,9 +34,9 @@ Do not edit by hand: `tests/test_rulesets_register.py` fails when this file is o
 | PY-PERS-004 | New service that starts a shell, script or user-folder program | 100130, 100131 | Service Installed With a Suspicious Command (Security 4697); Service Installed With a Suspicious Command (System 7045) |
 | PY-NET-001 | Regular repeated connections (possible C2 beaconing) | none: Beaconing needs the spread (jitter) of the gaps between connections. Wazuh rules and Sigma correlations can count events, but cannot calculate that statistic. | none: Beaconing needs the spread (jitter) of the gaps between connections. Wazuh rules and Sigma correlations can count events, but cannot calculate that statistic. |
 | PY-NET-002 | Script interpreter or system tool reaching out to the network | 100140, 100141, 100142, 100143, 100144 | Script Interpreter or Proxy Binary Makes a DNS Query; Script Interpreter or Proxy Binary Makes an Outbound Connection |
-| PY-NET-003 | Connections to many ports on one host (port scan) | 100145 | Network Connection (Base Rule for the Port-Scan Correlation); Port Scan - One Source Reaches Many Ports on One Destination |
+| PY-NET-003 | Connections to many ports on one host (port scan) | 100145 | Port Scan - One Source Reaches Many Ports on One Destination; Network Connection (Base Rule for the Port-Scan Correlation) |
 | PY-ACCT-001 | Member added to a privileged group | 100150, 100151 | Member Added to a Privileged Group |
-| PY-ACCT-002 | New account added to a privileged group soon after creation | 100152 | User Account Created (Base Rule for the New-Privileged-Account Correlation); New Account Added to a Privileged Group Within an Hour |
+| PY-ACCT-002 | New account added to a privileged group soon after creation | 100152 | New Account Added to a Privileged Group Within an Hour; User Account Created (Base Rule for the New-Privileged-Account Correlation) |
 
 ## Results on the public datasets (offline)
 
