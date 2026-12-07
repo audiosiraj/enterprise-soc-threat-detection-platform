@@ -109,14 +109,15 @@ Follow these steps for every phase:
 
 ## Roadmap order (user instruction, 2026-12-07)
 
-1. **Now: software track (Phases 1–12), on the university laptop.**
+1. **Software track (Phases 1–12): built on the university laptop, now maintained on the Intel
+   MacBook.**
    - It uses public datasets (EVTX-ATTACK-SAMPLES, OTRF Security-Datasets) instead of lab logs.
    - Order: parser → detection rules for all 6 scenarios → Wazuh & Sigma rules (marked **"pending
      lab validation"**) → correlation → severity → MITRE mapper → threat intel → false-positive
      analyser → report generator → AI assistant (offline/local or mocked LLM) → playbooks
      (dry-run) → Streamlit dashboard.
-2. **Later: lab track (Phases 13–21), on the user's personal laptop.**
-   - The laptop has full admin rights; it was in repair as of 2026-12-07.
+2. **Next: lab track (Phases 13–21), on the user's Intel MacBook with VirtualBox 7** (decided
+   2026-12-07; design in plan sections 3.2 and 7).
    - Order: VM setup, Wazuh, Sysmon, attack simulations, then re-test everything on the user's
      own lab logs.
 3. **Wrap-up:** Phases 22–23.
@@ -129,9 +130,9 @@ The university IT request was dropped (2026-12-07). See the plan's section 8.
   `with` block, pytest fixture, and so on) in a short code comment (BUILD MODE).
 - Prefer simple, readable code: small functions, clear names, explicit loops over clever
   one-liners. Comments explain *why*, not *what*.
-- Run tools with the virtual environment's Python directly, for example
-  `.venv\Scripts\python.exe -m pytest`. This avoids PowerShell execution-policy problems with
-  `Activate.ps1`.
+- Run tools with the virtual environment's Python directly, without activating it: on the Mac
+  `../.venv/bin/python -m pytest` (from `detection-engine/`); on Windows
+  `..\.venv\Scripts\python.exe -m pytest`.
 
 ## Code layout
 
@@ -142,47 +143,51 @@ The university IT request was dropped (2026-12-07). See the plan's section 8.
   `severity/` and so on.
 - Non-code artefacts stay in their spec folders: Wazuh XML in `wazuh/`, Sigma YAML, playbooks in
   `incident-response/playbooks/`, ATT&CK layers in `mitre-attack/`.
-- **Python 3.12 compatibility.** Development uses Python 3.14, but `soc-server` (Ubuntu 24.04)
-  runs Python 3.12, so never use language or library features newer than 3.12.
+- **Python 3.12 compatibility.** `soc-server` (Ubuntu 24.04) runs Python 3.12, so never use
+  language or library features newer than 3.12. On the Mac the `.venv` runs Python 3.12.16
+  itself (installed per-user with `uv`; the system Python 3.15 lacks a `google-re2` wheel for
+  pySigma).
 
 ## Command block labels
 
-There are two laptops plus Windows VMs, so always say which machine:
+Always say which machine a command runs on (user instruction, 2026-12-07):
 
-- `[WINDOWS POWERSHELL — UNIVERSITY LAPTOP]` (software track; never "(ADMIN)", because the user
-  has no admin rights there)
-- `[... — PERSONAL LAPTOP]` (lab host; confirm its OS and shell in Phase 13 before writing
-  commands for it)
-- `[WINDOWS POWERSHELL (ADMIN) — WIN11 ENDPOINT VM]` (write "(ADMIN)" only when elevation is needed)
-- `[UBUNTU TERMINAL — SOC SERVER VM]`
-- `[UBUNTU TERMINAL — UBUNTU ENDPOINT VM]` / `[... — ATTACKER VM]` (only if those VMs are built)
+- `[MAC TERMINAL]`: the Intel MacBook host (zsh). Python work and `VBoxManage`.
+- `[UBUNTU VM TERMINAL]`: `soc-server` (and `ubuntu-ep01` or `attacker`, if built; name the VM
+  when more than one exists).
+- `[WINDOWS VM POWERSHELL (ADMIN)]`: `win11-ep01`. Drop "(ADMIN)" when elevation is not needed.
+- `[WINDOWS POWERSHELL — UNIVERSITY LAPTOP]`: only if work moves back to that laptop (no admin).
 
 ## Machines and constraints
 
 Full details are in project plan section 7.
 
-- **University laptop (now: software track).** University-managed; the user is a standard
-  (non-admin) user.
-  - Python 3.14 was installed per-user with winget, with the user's approval (2026-12-07).
-    Project packages go in the repo's `.venv`.
-  - Any other software needs the user's approval first. Nothing that needs elevation.
-  - Never suggest workarounds that bypass device controls: portable hypervisors, disabling
-    Defender or VBS/Memory Integrity, privilege tricks.
-  - No VMs, security tools or attack simulations on this laptop.
-- **Public attack datasets (university laptop).**
+- **Intel MacBook (lab host and main dev machine, from 2026-12-07).** The user's own device,
+  full admin rights.
+  - Specs (measured 2026-12-07): MacBookPro16,2, macOS 15.2, Intel Core i7-1068NG7 (4 cores /
+    8 threads, VT-x present), **16 GB RAM**, ~370 GB free disk.
+  - Hypervisor: **VirtualBox 7** (7.2.x, pinned in Phase 13). No 3D acceleration on Intel Macs
+    in 7.2, which the lab doesn't need. On macOS it uses host-only *networks* (`VBoxManage
+    hostonlynet`), not host-only adapters.
+  - Tools: `uv` and Python 3.12.16, per-user in `~/.local` (approved 2026-12-07). No Homebrew.
+    Ask before installing other software.
+  - Security tools (Atomic Red Team, Wireshark, Sysmon) go inside VMs only, never on the Mac.
+    SIP, Gatekeeper, FileVault and the macOS firewall stay on. Never disable SIP or lower
+    security to load kernel extensions.
+  - 16 GB fits `soc-server` + `win11-ep01` only at reduced sizes (Wazuh below its documented
+    8 GiB). Follow the RAM routine in plan section 7.3 before starting VMs.
+- **University laptop (software track, Phases 1–12; no longer the main machine).**
+  University-managed, no admin rights. If work moves back there: no elevation, no workarounds
+  that bypass device controls, and no VMs, security tools or attack simulations.
+- **Public attack datasets.**
   - Download only the specific files a phase needs, into `detection-engine/datasets/`
-    (git-ignored), pinned to a commit and verified by SHA-256.
-  - Prefer files without attack-tool payloads; Defender may flag them on this managed device.
-    If Defender flags anything, stop and tell the user.
+    (git-ignored), pinned to a commit and verified by SHA-256
+    (`python -m soc_engine.datasets`).
+  - Prefer files without attack-tool payloads. If antivirus flags anything, stop and tell the
+    user.
   - Commit only small, hand-made fixtures, never raw third-party datasets.
-- **Personal laptop (later: lab track).** Full admin rights.
-  - Its specs, Windows edition and hypervisor are decided in Phase 13. Don't assume them.
-  - Security tools (Atomic Red Team, Wireshark, Sysmon) go inside VMs only, never on the host.
-    Host security stays on.
-  - Lab traffic stays on the isolated `SOC-Lab` network. VM internet adapters are disconnected
-    during simulations.
-  - Check available RAM before starting VMs. The VM sizes in plan section 3.2 are provisional
-    until the laptop's RAM is known.
+- **Lab network.** Lab traffic stays on the isolated `SOC-Lab` host-only network. No bridged
+  adapters. VM NAT adapters are disconnected during simulations.
 
 ## Non-negotiables
 

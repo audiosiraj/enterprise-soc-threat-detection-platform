@@ -8,12 +8,12 @@
 >
 > **Order of work (section 8):**
 >
-> 1. **Now: software track (Phases 1–12), on the university laptop.** Every software component is
->    built and tested on public attack datasets. Wazuh and Sigma rules are written now and marked
+> 1. **Software track (Phases 1–12): done**, built on the university laptop. Every software
+>    component is built and tested on public attack datasets. Wazuh and Sigma rules are marked
 >    **"pending lab validation"**.
-> 2. **Later: lab track (Phases 13–21), on your personal laptop** (full admin rights; currently in
->    repair). VMs, Wazuh, Sysmon and attack simulations, then everything is re-tested on your own
->    lab logs.
+> 2. **Next: lab track (Phases 13–21), on your Intel MacBook with VirtualBox 7** (decided
+>    2026-12-07). VMs, Wazuh, Sysmon and attack simulations, then everything is re-tested on your
+>    own lab logs.
 
 ## Contents
 
@@ -110,16 +110,16 @@ screenshotted. This project instead aims to show evidence of what an L1 analyst 
 
 Final PNG versions of these diagrams will go in [`architecture/`](../architecture/) in Phase 22.
 
-This is the **lab track** design (Phases 13–21) on your personal laptop. During the software
-track, the Python analysis layer and the Streamlit dashboard run on the university laptop
-against public datasets, with no VMs.
+This is the **lab track** design (Phases 13–21) on your Intel MacBook with VirtualBox 7. During
+the software track, the Python analysis layer and the Streamlit dashboard ran against public
+datasets, with no VMs.
 
 ```mermaid
 flowchart TB
-    subgraph HOST["Lab host: personal laptop (full admin rights) · hypervisor chosen in Phase 13"]
+    subgraph HOST["Lab host: Intel MacBook (macOS 15, 16 GB) · VirtualBox 7"]
         ANALYST["Analyst workstation<br/>browser · VS Code"]
         LLM["Local LLM runtime<br/>(optional, Phase 10; only if RAM allows)"]
-        subgraph LAB["Isolated internal network 'SOC-Lab' · 10.10.10.0/24 · never bridged"]
+        subgraph LAB["Isolated host-only network 'SOC-Lab' · 10.10.10.0/24 · never bridged"]
             subgraph EP["Simulated organisation"]
                 WIN["WIN11 endpoint VM<br/>Security · System · Sysmon · PowerShell logs<br/>Wazuh agent · Wireshark"]
                 UBE["Ubuntu endpoint VM<br/>(stretch goal, not in core scope)"]
@@ -157,34 +157,77 @@ flowchart TB
 
 ### 3.2 Network topology and addressing
 
-Built in Phase 13 on your personal laptop. The hypervisor and the final VM sizes are confirmed
-then, once the laptop's specifications are known (section 7.1). The design works with Hyper-V,
-VMware Workstation or VirtualBox; only the names of the network types differ.
+Built in Phase 13 on your **Intel MacBook** (16 GB RAM, 4 cores / 8 threads; section 7.1) with
+**VirtualBox 7** (decided 2026-12-07).
 
-| Network | Type | Addressing | Purpose |
-|---|---|---|---|
-| `SOC-Lab` | Internal / host-only network (VMs + host; no physical adapter) | 10.10.10.0/24, static IPs | All lab traffic: agent → manager, analyst → dashboards, simulations |
-| NAT | The hypervisor's NAT network | DHCP | Internet for installs and updates only, through a second VM network adapter that is disconnected during simulations |
+Every VM has two network adapters:
 
-VM sizes below are **provisional**. They are the smallest that work on a 16 GB host and will be
-raised in Phase 13 if the personal laptop has more RAM. For example, `soc-server` would get
-Wazuh's documented 8 GiB.
+| Adapter | VirtualBox type | Network | Addressing | Purpose |
+|---|---|---|---|---|
+| 1 | **Host-only network** | `SOC-Lab` | 10.10.10.0/24, static IPs (.2–.99); the host-only network's DHCP range is limited to .100–.199 | All lab traffic: agent → manager, Mac → dashboards and SSH, simulations |
+| 2 | **NAT** (per-VM, *not* "NAT Network") | — | DHCP from VirtualBox | Internet for installs and updates only. Cable disconnected during simulations: `VBoxManage controlvm <vm> setlinkstate2 off` |
 
-| Host | Role | Lab IP | vCPU | RAM | Disk (dynamic) | Powered on |
+- **macOS specifics.** On macOS, VirtualBox 7 has no host-only *adapters* (`vboxnet0`). It uses
+  host-only *networks*, created with `VBoxManage hostonlynet add` and built on Apple's vmnet
+  framework. The Mac gets an address on `SOC-Lab` (expected: .1; confirm with `ifconfig` in
+  Phase 13).
+- **Address-range risk.** Oracle's manual limits host-only *adapters* on macOS and Linux to
+  192.168.56.0/21. It is not clear whether this also applies to host-only *networks*. Phase 13
+  tries 10.10.10.0/24 first. If VirtualBox refuses it, the fallback is **192.168.56.0/24 with the
+  same last octets** (.10, .20, .30, .50). The engine has no hard-coded lab range; only tests use
+  10.10.x.x as sample addresses.
+- **Why NAT rather than NAT Network.** Plain NAT gives each VM its own private NAT, so VMs cannot
+  talk to each other over the internet adapter. All VM-to-VM traffic is forced onto `SOC-Lab`.
+- **Never bridged.** No VM gets a bridged adapter. Phase 13 checks this with
+  `VBoxManage showvminfo <vm> --machinereadable`.
+
+VM sizes (designed for 16 GB, 2026-12-07). VirtualBox has no dynamic memory, so each VM's RAM is
+reserved while it runs.
+
+| Host | Role | Lab IP | vCPU | RAM | Disk (dynamic VDI) | Powered on |
 |---|---|---|---|---|---|---|
-| Lab host (personal laptop) | Analyst workstation, hypervisor | 10.10.10.1 | — | — | — | Always |
-| `soc-server` | Ubuntu 24.04: Wazuh all-in-one + Python analysis layer | 10.10.10.10 | 4 | 6 GB fixed | 80 GB | Every lab session |
-| `win11-ep01` | Windows 11 workstation | 10.10.10.20 | 2 | 4 GB at start-up, dynamic 2–4 GB | 64 GB | Every lab session |
-| `attacker` | Linux VM for network-based simulations (optional; decided in Phase 18) | 10.10.10.50 | 1 | 1 GB | 20 GB | Only during simulations |
+| Intel MacBook | Analyst workstation, VirtualBox host, Python engine, Streamlit | 10.10.10.1 | 8 threads | 16 GB (~6 GB kept for macOS) | ~370 GB free | Always |
+| `soc-server` | Ubuntu Server 24.04 LTS: Wazuh all-in-one + Python analysis layer | 10.10.10.10 | 4 | **6 GB** (below Wazuh's documented 8 GiB) | 80 GB | Every lab session |
+| `win11-ep01` | Windows 11 Enterprise 25H2 evaluation (EFI, Secure Boot, TPM 2.0) | 10.10.10.20 | 2 | **4 GB** (Windows 11 minimum) | 64 GB | Every lab session |
+| `attacker` | Linux VM for network simulations (optional; decided in Phase 18) | 10.10.10.50 | 1 | 1 GB | 20 GB | Only during simulations, only if the RAM check passes |
 | `ubuntu-ep01` | Linux endpoint (stretch goal) | 10.10.10.30 | 1 | 2 GB | 20 GB | Only while the Windows VM is off |
 
-Dynamic memory and the exact start-up values are validated in Phase 13.
+Core lab RAM: 6 + 4 = **10 GB for VMs**, plus about 0.5 GB of VirtualBox overhead, which leaves
+about 5.5 GB for macOS, VS Code and one browser tab for the dashboards. In total 6 vCPUs run on
+4 physical cores (8 threads). That is acceptable for an idle-heavy lab, but expect a slow Wazuh
+install and fan noise on this 13-inch MacBook Pro.
+
+**Honest assessment: can 16 GB run Wazuh and Windows together?** Yes, but only at reduced
+sizes:
+
+- Wazuh's documented all-in-one size (8 GiB) plus Windows 11 (4 GB) is 12 GB. That would leave
+  macOS about 4 GB, so the Mac would swap and both VMs would stall. **Not recommended.**
+- The design above (6 + 4 GB) is the largest that leaves macOS enough room. It runs Wazuh
+  **below its documented minimum**. That is generally fine for one or two agents and short
+  retention, but it may be unstable under load (for example during a brute-force burst).
+  Phase 14 sets the Wazuh indexer's JVM heap explicitly, following Wazuh's current
+  documentation.
+
+If the 6 + 4 GB design proves unstable in Phase 14, fall back in this order:
+
+1. **Lighter Wazuh.** Shorter index retention, unused Wazuh modules disabled (for example
+   vulnerability detection), and the indexer heap lowered. `soc-server` stays at 6 GB.
+2. **Lightest working setup.** Run `soc-server` as a **Wazuh manager only** (no indexer or
+   dashboard) in **3 GB**.
+   - The manager still decodes events and runs the custom rules, and it writes `alerts.json` and
+     `archives.json`.
+   - The Python engine and the Streamlit dashboard read those files, so they replace the Wazuh
+     dashboard as the analyst interface.
+   - Phase 17's `wazuh-logtest` validation is unaffected.
+   - **Trade-off:** no Wazuh dashboard screenshots or searches. Those would need a short,
+     separate session with the full stack and Windows off.
 
 ### 3.3 Security boundaries
 
 | Boundary | Control | Why it matters |
 |---|---|---|
-| Lab ↔ physical networks (home, university) | **No bridged adapters.** The `SOC-Lab` network has no physical network adapter. | Attack simulations must never reach real networks or other people's devices. |
+| Lab ↔ physical networks (home, university) | **No bridged adapters.** `SOC-Lab` is a VirtualBox host-only network with no physical adapter. macOS IP forwarding stays off (`sysctl net.inet.ip.forwarding` = 0, checked in Phase 13), so the Mac does not route lab traffic onwards. | Attack simulations must never reach real networks or other people's devices. |
+| Lab ↔ Mac host | The Mac is on `SOC-Lab` (it needs the dashboards and SSH), so the macOS firewall stays on and simulations target lab VMs only. Security tools are never installed on the Mac. | A host-only network makes the host reachable from the VMs. A simulation must not touch the analyst's own machine. |
 | Lab ↔ Internet | Internet only through a second VM network adapter on the hypervisor's NAT network, connected for installs and updates and **disconnected during attack simulations**. | Prevents accidental real-world traffic; mirrors an enterprise egress control. |
 | Host ↔ SOC server | Dashboards (443 for Wazuh, 8501 for Streamlit) and SSH (22) reachable from the host only (Ubuntu `ufw`). | Management interfaces should not be reachable from endpoints. A compromised workstation should not be able to reach the SIEM admin plane. |
 | Endpoints ↔ SOC server | Endpoints may reach only 1514/1515 on the manager. | Least privilege: agents need only the event and enrolment ports. |
@@ -443,9 +486,8 @@ uses it** and **what an interviewer might ask**.
   - **Always built:** a **mocked LLM backend** for tests. It is a clearly labelled test double,
     so the guardrails can be tested without any model; it never pretends to be real AI output.
   - **Then one of:**
-    - a small local model working from exported incident JSON. It runs on the personal laptop if
-      its specs allow; installing a model runtime on the university laptop needs your approval
-      first.
+    - a small local model working from exported incident JSON. It runs on the Intel MacBook (CPU
+      only, with the VMs off); installing a model runtime needs your approval first.
     - an external API using public or synthetic data, **only with your explicit authorisation**
     - scoping the phase down
 
@@ -485,7 +527,7 @@ uses it** and **what an interviewer might ask**.
 
 | Layer | Choice | Version policy | Why this choice | Alternatives considered |
 |---|---|---|---|---|
-| Hypervisor | **Decided in Phase 13** for the personal laptop | Current stable release | Chosen from the laptop's Windows edition, RAM and security settings. Hyper-V needs Windows Pro, Enterprise or Education. If the Windows hypervisor is already running (VBS/Memory Integrity), VMware and VirtualBox run on top of it in a slower compatibility mode. Windows 11 VMs need a virtual TPM and Secure Boot, which all three can provide. | Hyper-V, VMware Workstation Pro, VirtualBox |
+| Hypervisor | **VirtualBox 7** (decided 2026-12-07) on the Intel MacBook | Current 7.2.x maintenance release, pinned in Phase 13 | Free and runs on Intel macOS 15. Since 7.0 it uses Apple's Hypervisor and vmnet frameworks, so no kernel extension and no lowered macOS security (confirm during install). Provides EFI, Secure Boot and a virtual TPM 2.0 for Windows 11. On Intel Macs, 7.2 dropped 3D acceleration, which the lab doesn't need. Hyper-V isn't available on macOS. | VMware Fusion (free for personal use, but not chosen), UTM/QEMU (slower x86 emulation, weaker networking tools) |
 | SIEM | **Wazuh 4.14.x (latest stable)** | Pin the exact version in Phase 14 | Free, open source, agent + SIEM + XDR in one, built-in ATT&CK mapping, widely used by SMBs and MSSPs. Concepts transfer to Splunk and Sentinel. | Wazuh 5.0 (still a **release candidate**: not for this project unless it reaches stable first), Security Onion (heavier), Elastic (licensing and resource cost) |
 | SOC server OS | **Ubuntu 24.04 LTS Server** | LTS, supported by the Wazuh quickstart | Long-term support; well documented | Ubuntu 26.04 (Wazuh 4.14 support unconfirmed) |
 | Endpoint OS | **Windows 11 Enterprise 25H2, 90-day evaluation** (licensed for test environments) | Install in Phase 13; snapshot immediately | Matches typical UK corporate workstations | Windows 10 (end of support) |
@@ -597,64 +639,74 @@ attack simulations run on it.
 | GPU | Intel UHD (integrated) | No GPU acceleration for a local LLM |
 | Admin rights | Standard user, not a local administrator | Python is installed per-user; project packages go in `.venv` |
 
-**Lab host (later): your personal laptop.** Used for the lab track (Phases 13–21). You have full
-admin rights on it. As of 2026-12-07 it is **in repair** and expected back within a few days.
+**Lab host and main development machine (from 2026-12-07): your Intel MacBook.** Used for the
+lab track (Phases 13–21) and further work on the engine. You have full admin rights. The specs
+below were measured read-only on 2026-12-07.
 
-| Item | Value |
-|---|---|
-| Admin rights | Full (your own device) |
-| CPU, RAM, storage | To be confirmed in Phase 13 |
-| Windows edition | To be confirmed (Hyper-V needs Pro, Enterprise or Education) |
-| Virtualisation | To be confirmed: is it enabled in firmware, and is VBS/Memory Integrity on? |
-
-These facts decide the hypervisor (section 5) and the final VM sizes (section 3.2).
+| Item | Value | Implication |
+|---|---|---|
+| Device | MacBook Pro 13-inch, 2020, four Thunderbolt ports (`MacBookPro16,2`), your own | Full admin rights |
+| OS | macOS 15.2 Sequoia (build 24C101) | Supported host for VirtualBox 7.2 on Intel |
+| CPU | Intel Core i7-1068NG7, 2.3 GHz: **4 cores, 8 threads** | At most about 6 vCPUs across running VMs; thermal throttling under sustained load |
+| Virtualisation | VT-x present (`VMX` CPU flag); `kern.hv_support` = 1 | Hardware virtualisation available to VirtualBox |
+| RAM | **16 GB** | Wazuh + Windows fit only at reduced sizes (section 3.2) |
+| Storage | 466 GB SSD, **~370 GB free** | Plenty for 3–4 dynamic VM disks plus snapshots (~150–200 GB worst case) |
+| Python | System Python 3.15.2. The project `.venv` uses **Python 3.12.16**, installed per-user with `uv` (your approval, 2026-12-07) | Same version as `soc-server`; Python 3.15 has no `google-re2` wheel for pySigma |
+| Test suite | **972 passed** on 2026-12-07 (Python 3.12.16, all 17 pinned dataset files re-downloaded and SHA-256 verified) | The software track is reproduced on the lab host |
 
 ### 7.2 Resource allocation (lab track)
 
-VM sizes are in [section 3.2](#32-network-topology-and-addressing). They stay provisional until
-the personal laptop's RAM is known. Two points to note:
+VM sizes are in [section 3.2](#32-network-topology-and-addressing), designed for the MacBook's
+16 GB. Two points to note:
 
 - **Wazuh's documented minimum.** Wazuh's quickstart sizes an all-in-one deployment for 1–25
   agents at **4 vCPU, 8 GiB RAM, 50 GB disk**.
-  - On a 16 GB host the lab could give it only **6 GB**, with the indexer's memory (JVM heap)
+  - On this 16 GB MacBook the lab gives it only **6 GB**, with the indexer's memory (JVM heap)
     reduced to fit. That generally works for one or two agents, but it is **below the official
-    minimum**.
-  - With more RAM, `soc-server` gets the full 8 GiB.
+    minimum**. Section 3.2 lists the fallbacks, down to a 3 GB manager-only server.
   - Phase 14 reviews which optional Wazuh modules, and how much data retention, the VM can afford.
 - **VMs running at once.** The core lab is `soc-server` plus `win11-ep01`. The attacker VM runs
-  only during network-based simulations, and the Ubuntu endpoint is a stretch goal. A host with
-  more RAM may run three VMs at once.
+  only during network-based simulations, and only if the RAM check passes. The Ubuntu endpoint is
+  a stretch goal and runs only while the Windows VM is off.
 
 ### 7.3 RAM check and session routine (lab track)
 
-On the university laptop, everyday apps left only 3.2 GB of RAM free (measured 2026-12-07:
-Chrome used about 4.7 GB and VS Code about 2.2 GB). Expect a similar pattern on any laptop, so
-every lab session starts with the same routine:
+**Measured on the MacBook (2026-12-07), with Chrome and VS Code open:** only about **4.1 GB**
+was readily available (free + inactive + speculative + purgeable pages in `vm_stat`), and
+another 4.1 GB sat in macOS's memory compressor. The two core VMs need about 10.5 GB, so every lab
+session starts with the same routine:
 
-1. Close Chrome and other heavy apps.
-2. Check that enough RAM is free for the VMs you are about to start. The threshold is set in
-   Phase 13 from measurements on the personal laptop.
+1. Quit Chrome and other heavy apps. A fresh restart before a long lab session helps.
+2. Check that at least **11 GB** is available (10 GB for the VMs plus a margin) before starting
+   both core VMs, and **1.5 GB more** before starting `attacker`. These thresholds are
+   provisional and are re-checked in Phase 13.
 3. Start `soc-server` and wait for Wazuh to report healthy.
 4. Start `win11-ep01`.
+5. During the session, watch memory pressure in Activity Monitor. If it turns red, or swap grows
+   by more than about 1 GB, shut down `win11-ep01` first.
 
-Phase 13 includes a small script that checks available RAM before starting the VMs.
+If 11 GB cannot be reached even after a restart, use the lighter setups in section 3.2.
+
+Phase 13 includes a small `[MAC TERMINAL]` script that does the step-2 check with `vm_stat`
+before starting VMs with `VBoxManage startvm --type headless`.
 
 ### 7.4 Software (all free)
 
 | Software | Where it runs | Status |
 |---|---|---|
-| Python 3.14 | University laptop (per-user) with a project `.venv`; `soc-server` uses Ubuntu's Python 3.12 in the lab track | **Installed 2026-12-07** on the university laptop (3.14.10, per-user via winget, with your approval) |
-| Python packages (`pytest`, `python-evtx`; later `streamlit` and others) | `.venv` on the university laptop | Installed per phase, pinned in `requirements*.txt` |
-| Public datasets (EVTX-ATTACK-SAMPLES, OTRF Security-Datasets) | University laptop, in `detection-engine/datasets/` (git-ignored) | Downloaded per phase, pinned to a commit, SHA-256 verified |
-| Git, VS Code | Both laptops | Installed on the university laptop; personal laptop in Phase 13 |
-| Hypervisor (Hyper-V, VMware Workstation Pro or VirtualBox) | Personal laptop | Phase 13 |
+| Python | MacBook: **3.12.16** via `uv` (per-user, `~/.local`) with the project `.venv`; university laptop: 3.14.10 via winget; `soc-server`: Ubuntu's Python 3.12 | MacBook **installed 2026-12-07** (your approval) |
+| `uv` (Astral) | MacBook, per-user in `~/.local/bin` (shell profile left unchanged) | **Installed 2026-12-07** (0.13.13), only to provide Python 3.12 |
+| Python packages (`pytest`, `python-evtx`, `streamlit` and others) | `.venv` on the development machine | Pinned in `requirements*.txt`; installed on the MacBook 2026-12-07 |
+| Public datasets (EVTX-ATTACK-SAMPLES, OTRF Security-Datasets) | `detection-engine/datasets/` (git-ignored) | Pinned to a commit, SHA-256 verified; re-downloaded on the MacBook 2026-12-07 |
+| Git, VS Code | Both laptops | Installed on both |
+| VirtualBox 7 (7.2.x, macOS / Intel hosts package) | MacBook | Phase 13 |
 | Ubuntu Server 24.04.x LTS ISO | `soc-server` (and optional Linux VMs) | Phase 13 |
 | Windows 11 Enterprise 25H2 evaluation ISO | `win11-ep01` | Phase 13 |
 | Wazuh 4.14.x | `soc-server` (agent on endpoints) | Phase 14 |
 | Sysmon + configuration baseline | `win11-ep01` | Phase 15 |
 | Atomic Red Team | Inside `win11-ep01` only | Phase 18 onwards |
 | Wireshark | Inside `win11-ep01` only | Phase 19 |
-| Local LLM runtime (optional) | Ollama with `llama3.2:3b` (or `qwen2.5:3b`), personal laptop only; never on the university laptop (decided 2026-12-07) | Phase 10 real-model run |
+| Local LLM runtime (optional) | Ollama with `llama3.2:3b` (or `qwen2.5:3b`), MacBook only, CPU only and with the VMs off; never on the university laptop (decided 2026-12-07) | Phase 10 real-model run |
 
 All ISOs and installers are downloaded from official sources and **checksum-verified**.
 
@@ -666,23 +718,24 @@ All ISOs and installers are downloaded from official sources and **checksum-veri
   security features, no privilege tricks. This is also how a SOC analyst is expected to behave.
 - **New software only with your approval.** Python packages go in the project `.venv`; anything
   else is asked about first.
-- **No security tools, VMs or attack simulations.** These run only in the lab on the personal
-  laptop.
+- **No security tools, VMs or attack simulations.** These run only in the lab on the MacBook.
 - **Public datasets.** Download only the files a phase needs, preferring files without
   attack-tool payloads. If Defender flags anything, work stops and you are told.
 - **Security controls stay on.** Defender and VBS/Memory Integrity remain enabled.
 
-**Personal laptop (lab host):**
+**Intel MacBook (lab host):**
 
 - **Security tools inside VMs only.** Atomic Red Team, Wireshark and Sysmon are never installed on
-  the host itself.
-- **Host security stays on.** Defender and Memory Integrity stay enabled. If they slow a
-  hypervisor down, we choose a hypervisor that works with them (such as Hyper-V) rather than
-  weaken the host.
+  the Mac itself.
+- **Host security stays on.** SIP, Gatekeeper, FileVault and the macOS firewall stay enabled.
+  VirtualBox 7 needs no kernel extension on macOS. If any tool asks to disable SIP or lower the
+  security policy, it is not used.
 - **Contained simulations.**
-  - Attack simulations run only on the isolated `SOC-Lab` network.
-  - A snapshot is taken first, and the VMs' internet adapters are disconnected.
-  - Nothing is ever bridged to the home or university network.
+  - Attack simulations run only on the isolated `SOC-Lab` host-only network, and they target lab
+    VMs only, never the Mac.
+  - A snapshot is taken first (`VBoxManage snapshot <vm> take ...`), and the VMs' NAT adapters
+    are disconnected (`setlinkstate2 off`).
+  - No bridged adapters, ever.
 
 ---
 
@@ -690,8 +743,8 @@ All ISOs and installers are downloaded from official sources and **checksum-veri
 
 ### Order of work: software track first, then the lab
 
-Your personal laptop (full admin rights) is in repair, and the university laptop cannot run VMs.
-By your decision (2026-12-07), the work is split into two tracks:
+The university laptop cannot run VMs, so by your decision (2026-12-07) the work is split into two
+tracks. The lab track runs on your Intel MacBook (decided 2026-12-07, once it was back):
 
 1. **Now, on the university laptop: the software track (Phases 1–12).**
    - Every software component is built and tested with pytest on public attack datasets, in
@@ -699,7 +752,7 @@ By your decision (2026-12-07), the work is split into two tracks:
      - **EVTX-ATTACK-SAMPLES**: small `.evtx` files, each showing one attack technique
      - **OTRF Security-Datasets**: JSON exports of recorded attack simulations
    - Wazuh and Sigma rules are written in this track and marked **"pending lab validation"**.
-2. **Later, on the personal laptop: the lab track (Phases 13–21).**
+2. **Next, on the Intel MacBook with VirtualBox 7: the lab track (Phases 13–21).**
    - VM setup, Wazuh, Sysmon and attack simulations.
    - Everything from the software track is then re-tested on our own lab logs, and the Wazuh and
      Sigma rules are finally tested in Wazuh.
@@ -740,18 +793,18 @@ Status key: ✅ Done (tests pass) · ⏳ In progress / next · ⬜ Not started
 | 7 | Software | Threat intelligence enrichment | Offline IOC feeds and lists (pinned snapshots), enrichment of IPs, domains and hashes, caching; optional online lookups | A planted test IOC is enriched offline; the tests need no network | 4–6 | ✅ Done 2026-12-07 (IOC extraction from evidence; CSV list + pinned plain snapshots; exact, parent-domain and CIDR matching with mandatory expiry; planted TEST indicators raise scenario 6 confidence 85 -> 100 and never match public data; optional AbuseIPDB/VirusTotal lookups, off by default, public indicators only, cached; tests use no network; 694 tests pass) |
 | 8 | Software | False-positive analyser (Module 7) | Allowlists with justification and expiry, baseline checks, tuning records | Benign test cases are suppressed or down-scored with a recorded reason | 6–8 | ✅ Done 2026-12-07 (allowlist with justification, owner and expiry, rule-scoped, judged on the activity day; baseline of known-good behaviour, only used after its own period; threshold review from rule hits on known-good data; 6 tuning records tied to register tests; per-incident decision so an explained alert linked to an unexplained one stays visible; review day: 1 suppressed, 4 down-scored, 1 kept; scenario 6 stays P1; 776 tests pass) |
 | 9 | Software | Incident report generator (Module 6) | Markdown reports with every field the spec requires | Report generated for a dataset incident; required-fields test passes | 6–8 | ✅ Done 2026-12-07 (one Markdown report per incident from a Jinja2 template, all 12 Module 6 fields checked on scenario 6 and every public dataset incident; every log value escaped, URLs and indicators defanged, invisible characters shown; response steps per rule, approval-gated; analyst conclusion stays pending until a person records it; scenario 6 examples in investigation-reports/examples; 823 tests pass) |
-| 10 | Software | AI investigation assistant (offline/local or mocked LLM) | Redaction, prompt builder, output schema, evidence-citation checks, mock backend, optional local model | Injection test log does not change behaviour; claims citing non-existent events are flagged | 10–14 | ✅ Done 2026-12-07 with mock backends (pseudonymised report data in a random-nonce JSON block; JSON-schema answer; claims citing non-existent or unseen events move to "unsupported"; engine fields, commands and verdict statements flagged; the injection log leaves every engine result unchanged and a fooled mock is caught; output git-ignored in ai-investigation/output, labelled AI-generated - unverified; 866 tests pass). Real backends ✅ written 2026-12-07, tested with a fake Ollama server and a fake API client (972 tests pass): Ollama on localhost (no proxy, no redirects, context-size check, labelled mock fallback) and an optional external API (off by default; SHA-256-verified public datasets only). Real-model run: ⏳ personal laptop |
+| 10 | Software | AI investigation assistant (offline/local or mocked LLM) | Redaction, prompt builder, output schema, evidence-citation checks, mock backend, optional local model | Injection test log does not change behaviour; claims citing non-existent events are flagged | 10–14 | ✅ Done 2026-12-07 with mock backends (pseudonymised report data in a random-nonce JSON block; JSON-schema answer; claims citing non-existent or unseen events move to "unsupported"; engine fields, commands and verdict statements flagged; the injection log leaves every engine result unchanged and a fooled mock is caught; output git-ignored in ai-investigation/output, labelled AI-generated - unverified; 866 tests pass). Real backends ✅ written 2026-12-07, tested with a fake Ollama server and a fake API client (972 tests pass): Ollama on localhost (no proxy, no redirects, context-size check, labelled mock fallback) and an optional external API (off by default; SHA-256-verified public datasets only). Real-model run: ⏳ MacBook |
 | 11 | Software | IR playbooks & dry-run automation | Four playbooks, dry-run executor, approval gate, audit log, rollback plans | Dry-run produces the planned actions and audit entries; no real action is possible in dry-run | 8–12 | ✅ Done 2026-12-07, dry run only (four playbooks from spec Part 8; ten actions with rollback; targets from the report, never internal addresses or service accounts; destructive actions blocked without an approval by another person that names the action's digest; append-only SHA-256 hash-chained audit log whose verifier finds changed, removed or reordered entries; a static test shows the package cannot run programs, open connections or write files other than the audit log; 901 tests pass). Real actions: Phase 20 (lab) |
 | 12 | Software | Streamlit SOC dashboard | Read-only dashboard over the engine's outputs: events, alerts by severity, authentication failures, suspicious processes, network alerts, incidents with timelines, ATT&CK techniques | Data functions unit-tested; the app starts and shows public-dataset results; bound to `localhost` | 8–12 | ✅ Done 2026-12-07 (Streamlit 1.68 over the engine's results for the synthetic samples, every downloaded public dataset and the user's own files: events by source, alerts by severity, incidents by priority, 4625s by account, source and SubStatus, process and network alerts, incidents with timelines, score factors, false-positive decisions, threat intelligence, ATT&CK techniques with evidence; data functions unit-tested; the app tested headless with Streamlit AppTest on samples and public data, and a hostile log value stays plain text; read-only and text-only checked statically; listens on 127.0.0.1 only (live check), no usage statistics; 924 tests pass). Visual check in a browser: ⏳ yours |
-| 13 | Lab (personal laptop) | Lab environment | Laptop specs recorded, hypervisor chosen, isolated `SOC-Lab` network, verified ISOs, VMs, snapshots, RAM-check routine | VMs reach each other on `SOC-Lab`; no bridged adapters; internet adapter can be disconnected; clean snapshots exist | 4–8 | ⬜ |
-| 14 | Lab (personal laptop) | Wazuh SIEM deployment | Wazuh all-in-one, hardened (firewall, changed passwords, secrets off Git), `installation/wazuh-setup.md` | All Wazuh services healthy; dashboard reachable from the host only; version pinned | 4–8 | ⬜ |
-| 15 | Lab (personal laptop) | Windows endpoint telemetry | Audit policy, Sysmon + config, PowerShell logging, Wazuh agent with Sysmon/PowerShell channels | Test actions produce 4624/4625/4688/4698/4720/4104 and Sysmon 1/3/11/13/22 **and** each appears in Wazuh | 6–10 | ⬜ |
-| 16 | Lab (personal laptop) | Telemetry validation & L1 fundamentals | Telemetry coverage matrix, normal-activity baseline, `archives.json` enabled, parser extended to our own Wazuh archives and EVTX exports | Parser handles our own logs; you can find any listed Event ID and explain its key fields | 6–8 | ⬜ |
-| 17 | Lab (personal laptop) | Validate Wazuh & Sigma rules | `wazuh-logtest` and live-event tests for every Phase 3 rule; detection register "actual result" filled in; "pending lab validation" replaced by the results | Each rule fires on its true-positive test and stays quiet on its benign test | 6–8 | ⬜ |
-| 18 | Lab (personal laptop) | Attack simulations: scenarios 1, 2, 3 and 5 | Controlled simulations, engine run on our own logs, investigations, reports | Expected = actual in the detection register for each scenario; reports written | 16–20 | ⬜ |
-| 19 | Lab (personal laptop) | Attack simulations: scenarios 4 (network) and 6 (multi-stage) | Packet captures, beaconing analysis, correlated multi-stage incident, reports | Beaconing process identified from endpoint and packet evidence; one consolidated incident | 14–18 | ⬜ |
-| 20 | Lab (personal laptop) | Live response & dashboards on lab data | Approved real actions with rollback; engine incidents in Wazuh; Streamlit and Wazuh dashboards on lab data | Each action executed with approval, audit-logged and rolled back; every section 4.14 metric visible | 8–12 | ⬜ |
-| 21 | Lab (personal laptop) | Re-test everything on our own lab logs | Every software-track test and detection re-run on lab telemetry; detection comparison (native Wazuh vs custom Wazuh vs Sigma vs Python vs correlated); results summary | Results table complete, including failures and limitations | 6–8 | ⬜ |
+| 13 | Lab (MacBook) | Lab environment | MacBook specs recorded ✅ (2026-12-07); VirtualBox 7.2.x pinned; `SOC-Lab` host-only network (10.10.10.0/24, fallback 192.168.56.0/24); checksum-verified ISOs; `soc-server` 6 GB / `win11-ep01` 4 GB (EFI, Secure Boot, TPM 2.0); snapshots; `vm_stat` RAM-check script | VMs reach each other and the Mac on `SOC-Lab`; no bridged adapters; NAT cable can be disconnected; macOS IP forwarding off; clean snapshots exist | 4–8 | ⏳ Next (specs recorded and lab designed for the MacBook 2026-12-07; nothing built yet) |
+| 14 | Lab (MacBook) | Wazuh SIEM deployment | Wazuh all-in-one, hardened (firewall, changed passwords, secrets off Git), `installation/wazuh-setup.md` | All Wazuh services healthy; dashboard reachable from the host only; version pinned | 4–8 | ⬜ |
+| 15 | Lab (MacBook) | Windows endpoint telemetry | Audit policy, Sysmon + config, PowerShell logging, Wazuh agent with Sysmon/PowerShell channels | Test actions produce 4624/4625/4688/4698/4720/4104 and Sysmon 1/3/11/13/22 **and** each appears in Wazuh | 6–10 | ⬜ |
+| 16 | Lab (MacBook) | Telemetry validation & L1 fundamentals | Telemetry coverage matrix, normal-activity baseline, `archives.json` enabled, parser extended to our own Wazuh archives and EVTX exports | Parser handles our own logs; you can find any listed Event ID and explain its key fields | 6–8 | ⬜ |
+| 17 | Lab (MacBook) | Validate Wazuh & Sigma rules | `wazuh-logtest` and live-event tests for every Phase 3 rule; detection register "actual result" filled in; "pending lab validation" replaced by the results | Each rule fires on its true-positive test and stays quiet on its benign test | 6–8 | ⬜ |
+| 18 | Lab (MacBook) | Attack simulations: scenarios 1, 2, 3 and 5 | Controlled simulations, engine run on our own logs, investigations, reports | Expected = actual in the detection register for each scenario; reports written | 16–20 | ⬜ |
+| 19 | Lab (MacBook) | Attack simulations: scenarios 4 (network) and 6 (multi-stage) | Packet captures, beaconing analysis, correlated multi-stage incident, reports | Beaconing process identified from endpoint and packet evidence; one consolidated incident | 14–18 | ⬜ |
+| 20 | Lab (MacBook) | Live response & dashboards on lab data | Approved real actions with rollback; engine incidents in Wazuh; Streamlit and Wazuh dashboards on lab data | Each action executed with approval, audit-logged and rolled back; every section 4.14 metric visible | 8–12 | ⬜ |
+| 21 | Lab (MacBook) | Re-test everything on our own lab logs | Every software-track test and detection re-run on lab telemetry; detection comparison (native Wazuh vs custom Wazuh vs Sigma vs Python vs correlated); results summary | Results table complete, including failures and limitations | 6–8 | ⬜ |
 | 22 | Wrap-up | Portfolio documentation | README, architecture PNGs, screenshots, installation guides | Repo readable by a recruiter; secrets scan clean | 8–12 | ⬜ |
 | 23 | Wrap-up | Interview preparation & demo | Question bank, 2/5/10-minute pitches, CV and GitHub descriptions, demo plan | Mock interview completed using only things you actually built | 6–10 | ⬜ |
 
@@ -925,7 +978,7 @@ honestly.
 | Block | Phases | Estimated hours |
 |---|---|---|
 | Software track: all software built and tested on public data (university laptop) | 1–12 | 90–126 |
-| Lab track: VMs, Wazuh, telemetry, simulations, re-testing on our own logs (personal laptop) | 13–21 | 70–100 |
+| Lab track: VMs, Wazuh, telemetry, simulations, re-testing on our own logs (Intel MacBook) | 13–21 | 70–100 |
 | Wrap-up: portfolio and interview preparation | 22–23 | 14–22 |
 | **Total** | | **~175–250 hours** |
 
@@ -940,17 +993,16 @@ This is higher than the first estimate (140–200 hours) for three reasons:
 | Weeks (at ~20 h/week) | Phases |
 |---|---|
 | ~1–6 | 1–12: software track on the university laptop. It starts now. |
-| ~7–11 | 13–21: lab track on the personal laptop |
+| ~7–11 | 13–21: lab track on the Intel MacBook |
 | ~12 | 22–23: wrap-up |
 
-The personal laptop should be back long before the software track ends, so the lab track can
-start as soon as Phase 12 is done. The Windows 11 evaluation runs for 90 days from installation in
+The MacBook is available (2026-12-07), so the lab track can start now that Phase 12 is done. The Windows 11 evaluation runs for 90 days from installation in
 Phase 13, which comfortably covers the lab track. Expect MSc deadlines to cause slippage.
 
 These are planning estimates. Troubleshooting (dataset formats, audit policy, indexer memory, VM
 networking) regularly takes longer than expected. The main schedule risks are:
 
-- the personal laptop's hardware, unknown until it is back
+- the MacBook's 16 GB RAM, which runs Wazuh below its documented minimum (section 3.2)
 - quirks in the public datasets
 - scope creep in the AI and dashboard phases
 
@@ -962,13 +1014,14 @@ If time is short, protect Phases 1–9 and 13–18, which carry the strongest in
 
 | Decision | Status | Choice / notes |
 |---|---|---|
-| Roadmap order | Decided 2026-12-07 (updated the same day) | Software track first, on the university laptop with public datasets; lab track later, on your personal laptop (section 8). The university IT request was dropped. |
+| Roadmap order | Decided 2026-12-07 (updated the same day) | Software track first, on the university laptop with public datasets; lab track on your Intel MacBook (section 8). The university IT request was dropped. |
 | Python environment | Decided 2026-12-07 | Python 3.14.10 installed per-user via winget (with your approval); project packages in `.venv`; code kept compatible with Python 3.12 for `soc-server` |
 | Code layout | Decided 2026-12-07 | `detection-engine/soc_engine/`, one sub-package per engine module (section 4.9) |
 | Datasets | Decided 2026-12-07 | EVTX-ATTACK-SAMPLES (GPL-3.0) and OTRF Security-Datasets (MIT). Only the files each phase needs are downloaded, pinned to a commit and SHA-256 verified; they are never committed. Small hand-made fixtures are committed for unit tests. |
 | Remote repository | Decided 2026-12-07 | Private GitHub repository `audiosiraj/enterprise-soc-threat-detection-platform`; pushed at the end of every session; never made public unless you ask |
-| Lab host | Decided 2026-12-07 | Your personal laptop (full admin rights), from Phase 13; its specs are recorded then (section 7.1) |
-| Hypervisor | Open (Phase 13) | Hyper-V, VMware Workstation Pro or VirtualBox, chosen from the personal laptop's specs (section 5) |
+| Lab host | Decided 2026-12-07 | Your Intel MacBook (macOS 15.2, i7 4-core, 16 GB, full admin rights); specs in section 7.1 |
+| Hypervisor | Decided 2026-12-07 | VirtualBox 7 (7.2.x) on macOS: host-only network `SOC-Lab` plus per-VM NAT, never bridged (sections 3.2 and 5) |
+| Python on the MacBook | Decided 2026-12-07 | Python 3.12.16 via `uv`, per-user; matches `soc-server` |
 | Dashboard | Decided 2026-12-07 | Streamlit over the engine's outputs (Phase 12): read-only, `localhost` only. Wazuh dashboard in the lab. |
 | Rule validation status | Decided 2026-12-07 | Wazuh and Sigma rules written in Phase 3 are marked "pending lab validation" until Phase 17 |
 | VM count and sizes | Decided; sizes provisional | Two core VMs, an optional attacker VM, and an Ubuntu endpoint as stretch goal; sizes confirmed in Phase 13 (section 3.2) |
@@ -976,7 +1029,7 @@ If time is short, protect Phases 1–9 and 13–18, which carry the strongest in
 | Wireshark location | Decided | Inside the Windows VM only, never on a host laptop |
 | Sysmon flavour | Open (Phase 15) | Built-in Windows feature vs standalone Sysinternals, after checking the VM's build |
 | Attacker VM | Open (Phase 18) | 1 GB Linux VM vs local simulation |
-| Local LLM | Decided 2026-12-07 | Ollama + a 3B model on the personal laptop; the mock stays as test double and fallback; an external API is optional, off by default, public datasets only |
+| Local LLM | Decided 2026-12-07 | Ollama + a 3B model on the MacBook (CPU only, VMs off); the mock stays as test double and fallback; an external API is optional, off by default, public datasets only |
 
 ## 14. Known limitations (initial)
 
@@ -990,9 +1043,9 @@ If time is short, protect Phases 1–9 and 13–18, which carry the strongest in
   results must be re-validated on our own telemetry before a detection counts as lab-proven.
 - Some public datasets contain real attack-tool strings. On the managed university laptop only
   low-risk files are downloaded, so a few techniques are first tested in the lab track instead.
-- Lab host resources are unknown until the personal laptop is back. On a 16 GB host, only two VMs
-  run at once, and Wazuh runs below its documented memory minimum (6 GB vs 8 GiB), so it may be
-  unstable under load.
+- The lab host has 16 GB RAM and 4 CPU cores. Only two VMs run at once, and Wazuh runs below its
+  documented memory minimum (6 GB vs 8 GiB), so it may be unstable under load. The fallback is a
+  manager-only Wazuh server, which has no Wazuh dashboard (section 3.2).
 - The Windows 11 evaluation expires 90 days after installation.
 - The software track runs on a university-managed laptop without admin rights, so its tooling is
   limited to per-user Python packages.
