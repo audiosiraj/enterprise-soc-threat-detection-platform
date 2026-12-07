@@ -113,6 +113,7 @@ def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
             ("Condition", rule.condition),
             ("Threshold", rule.threshold),
             ("MITRE ATT&CK", techniques),
+            ("ATT&CK tactic (attack stage)", rule.tactic),
             ("Base severity", rule.base_severity),
             ("Expected result", f"{rule.expected_result} Public datasets: {describe_counts(expected_counts)}"),
             ("Actual result", f"Public datasets: {describe_counts(actual_counts)} {verdict}"),

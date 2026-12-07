@@ -135,6 +135,7 @@ class SuspiciousScheduledTask(Rule):
         "SYSTEM, otherwise medium."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Persistence"
     mitre = ("T1053.005", "T1036.004")
     base_severity = "medium"
     expected_result = (
@@ -274,6 +275,7 @@ class RegistryAutostart(Rule):
         "folder; low for Program Files or the Windows folder; otherwise medium."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Persistence"
     mitre = ("T1547.001", "T1037.001", "T1547.004")
     base_severity = "medium"
     expected_result = (
@@ -351,6 +353,7 @@ class StartupFolderFile(Rule):
         "scripts and programs, medium for shortcuts and other files."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Persistence"
     mitre = ("T1547.001",)
     base_severity = "medium"
     expected_result = "One alert per file, naming the file and the process that wrote it."
@@ -416,6 +419,7 @@ class SuspiciousService(Rule):
         "or script interpreter, runs a script file, or lives in a user-writable folder."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Persistence"
     mitre = ("T1543.003",)
     base_severity = "high"
     expected_result = "One alert per suspicious service, naming the service and its command."
