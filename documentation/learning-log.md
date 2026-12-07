@@ -4,7 +4,67 @@ One entry per software phase: a 5-line summary of the new files and 3 team-lead 
 In autonomous build mode the questions are written here instead of waiting for answers.
 Answer them in your own words before the interview-preparation phase (Phase 23).
 
-Open questions: Phase 1 (asked in chat on 2026-12-07) and every phase below are **unanswered**.
+Open questions: Phase 1 is being worked through in chat; the answers are recorded in its section.
+Every other phase below is **unanswered**.
+
+---
+
+## Phase 1: log parser and normaliser (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/datasets.py`: downloads the 7 public files, pinned to a commit and checked by
+   SHA-256, into the git-ignored `datasets/` folder.
+2. `parser/readers.py`: reads `.evtx` files and OTRF JSON or zip files. OTRF's own clock is
+   wrong (16 h and 5 h off, even when it says `Z`), so it corrects the time using Sysmon's
+   `UtcTime`.
+3. `parser/schema.py`, `values.py` and `normaliser.py`: turn each event into one standard
+   record with UTC time, who acted and who was affected (chosen per Event ID), one spelling for
+   logon IDs, clean IPs and file hashes.
+4. `parser/__main__.py`: a command-line tool, `python -m soc_engine.parser FILE --summary`, or
+   one JSON line per event.
+5. `tests/`: 6 test files and 8 hand-made sample events; 16 of the tests run on the real
+   dataset files.
+
+**The parser in simple words**
+
+Windows writes every kind of event in its own shape, with its own field names. The parser reads
+each event and copies it onto one standard form (`NormalisedEvent`), the same for every event.
+The detection rules then only have to read that one form.
+
+Worked example: the failed logon (4625) in `CA_4624_4625_LogonType2_LogonProc_chrome.evtx`
+(public dataset, EventRecordID 137222).
+
+| Windows field | Value | Standard field | What the parser did |
+|---|---|---|---|
+| `TimeCreated` | 2020-09-09 13:18:23.627951 UTC | `timestamp_utc` | kept it, in UTC |
+| Event ID | 4625 | `event_id`, `action` | added the label `logon_failed` |
+| `SubjectUserName` | IEUser | `subject_user` | the account that asked for the logon |
+| `TargetUserName` | IEUser | `target_user` | the account being logged on |
+| `TargetUserSid` | S-1-0-0 | `target_sid` | left empty: S-1-0-0 means "no account" |
+| `SubjectLogonId` | 0x0000000000079e59 | `subject_logon_id` | one spelling: 0x79e59 |
+| `LogonType` | "2" (text) | `logon_type` | the number 2 |
+| `IpAddress` | - | `src_ip` | left empty: "-" means no value |
+| `WorkstationName` | MSEDGEWIN10 | `src_host` | copied |
+| `ProcessId` | 0x1358 (hexadecimal) | `process_id` | the number 4952 |
+| `ProcessName` | `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe` | `process_image` | copied |
+| `Status`, `SubStatus` | 0xc000006d, 0xc000006a | (none) | kept in `event_data`, like every original field |
+| (none) | | `raw_ref` | `CA_4624_4625_LogonType2_LogonProc_chrome.evtx#EventRecordID=137222`: the way back to the original event |
+
+**Team-lead questions**
+
+1. In the 4732 sample, `TargetUserName` is "Administrators". Which field tells you *who* was
+   added? And why is detecting the SID `S-1-5-32-544` better than matching the group name?
+2. The dataset's 4625 has logon type 2 and `IpAddress` "-". Where did that attempt come from,
+   and what would logon type 3 or 10 mean instead?
+3. A 4624 network logon and a 4698 "scheduled task created" share logon ID `0xead4335` on the
+   same host, 26 ms apart. What does that suggest happened, and what would you check next?
+
+**Your answers and corrections** (worked through in chat, one question at a time)
+
+- Q1: pending
+- Q2: pending
+- Q3: pending
 
 ---
 
