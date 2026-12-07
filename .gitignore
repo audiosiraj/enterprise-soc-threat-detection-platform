@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------
+# Secrets — never commit (spec Part 12)
+# ---------------------------------------------------------------
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.crt
+secrets/
+*.secrets
+credentials.json
+api-keys.*
+# Wazuh installer output contains generated admin passwords
+wazuh-install-files.tar
+wazuh-passwords.txt
+config.yml.bak
+
+# ---------------------------------------------------------------
+# Raw / confidential security data — commit only sanitised samples
+# (to add a reviewed, sanitised file anyway: git add -f <file>)
+# ---------------------------------------------------------------
+*.evtx
+*.pcap
+*.pcapng
+*.cap
+raw-logs/
+private/
+# Public datasets are downloaded per phase by detection-engine/scripts/download_datasets.py
+detection-engine/datasets/*
+!detection-engine/datasets/README.md
+**/output/raw/
+archives.json
+alerts.json
+
+# ---------------------------------------------------------------
+# VM images and ISOs (large, and may contain lab credentials)
+# ---------------------------------------------------------------
+*.iso
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+*.qcow2
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ---------------------------------------------------------------
+# Editors / OS / local tool settings
+# ---------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
