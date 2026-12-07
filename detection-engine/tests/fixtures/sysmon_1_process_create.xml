@@ -1,0 +1,38 @@
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="Microsoft-Windows-Sysmon" Guid="{5770385f-c22a-43e0-bf4c-06f5698ffbd9}"></Provider>
+<EventID Qualifiers="">1</EventID>
+<Version>5</Version>
+<Level>4</Level>
+<Task>1</Task>
+<Opcode>0</Opcode>
+<Keywords>0x8000000000000000</Keywords>
+<TimeCreated SystemTime="2026-12-01 09:16:00.250000+00:00"></TimeCreated>
+<EventRecordID>7001</EventRecordID>
+<Correlation ActivityID="" RelatedActivityID=""></Correlation>
+<Execution ProcessID="2012" ThreadID="300"></Execution>
+<Channel>Microsoft-Windows-Sysmon/Operational</Channel>
+<Computer>WS01.lab.local</Computer>
+<Security UserID="S-1-5-18"></Security>
+</System>
+<EventData><Data Name="RuleName"></Data>
+<Data Name="UtcTime">2026-12-01 09:16:00.240</Data>
+<Data Name="ProcessGuid">{4A1B2C3D-0001-0002-0003-000000000001}</Data>
+<Data Name="ProcessId">4092</Data>
+<Data Name="Image">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</Data>
+<Data Name="FileVersion">10.0.19041.1 (WinBuild.160101.0800)</Data>
+<Data Name="Description">Windows PowerShell</Data>
+<Data Name="Product">Microsoft&#174; Windows&#174; Operating System</Data>
+<Data Name="Company">Microsoft Corporation</Data>
+<Data Name="CommandLine">powershell.exe -NoProfile -Command Get-Date</Data>
+<Data Name="CurrentDirectory">C:\Users\alice\</Data>
+<Data Name="User">LAB\alice</Data>
+<Data Name="LogonGuid">{4A1B2C3D-0000-0000-0000-000000000099}</Data>
+<Data Name="LogonId">0x00000000004A1B2C</Data>
+<Data Name="TerminalSessionId">1</Data>
+<Data Name="IntegrityLevel">Medium</Data>
+<Data Name="Hashes">SHA1=0123456789ABCDEF0123456789ABCDEF01234567,MD5=0123456789ABCDEF0123456789ABCDEF,SHA256=0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF,IMPHASH=FEDCBA9876543210FEDCBA9876543210</Data>
+<Data Name="ParentProcessGuid">{4A1B2C3D-0001-0002-0003-000000000000}</Data>
+<Data Name="ParentProcessId">3192</Data>
+<Data Name="ParentImage">C:\Windows\explorer.exe</Data>
+<Data Name="ParentCommandLine">C:\Windows\Explorer.EXE</Data>
+</EventData>
+</Event>
