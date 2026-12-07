@@ -97,3 +97,20 @@ The project's independent Python detection engine. Run the commands from this fo
   `..\.venv\Scripts\python.exe -m soc_engine.severity tests\fixtures\scenario6_multi_stage.jsonl [--json]`
   Scenario 6: P1 (severity critical 90, confidence high 85); the lone Run key: P2.
 - The weights are a documented starting point; Phase 21 re-checks them on lab telemetry.
+
+## Phase 6: MITRE ATT&CK mapper (`soc_engine.mitre`)
+
+- Offline ATT&CK Enterprise **v20.1**, pinned by commit and SHA-256 in `soc_engine/datasets.py`.
+  `python -m soc_engine.mitre.build` extracts `mitre-attack/attack-subset.json` (every tactic,
+  the techniques the rules map and their parents; MITRE's copyright statement included).
+  v20 renamed Defense Evasion to **Stealth** (TA0005) and added **Defense Impairment** (TA0112).
+- Each (rule, technique) pair has a reviewed rationale in `mapper.py`: the tactic the evidence
+  shows and why. A mapping also cites the alert's reasons and its evidence events (`raw_ref`).
+  T1098 can be Persistence (PY-ACCT-002) or Privilege Escalation (PY-ACCT-001) in one incident.
+- `check_all()` (a test) rejects unknown, revoked or deprecated techniques, wrong tactics, and
+  Wazuh or Sigma tags that claim more than their Python counterpart maps.
+- ATT&CK Navigator (layer format 4.5): `mitre-attack/coverage-layer.json` scores each technique
+  by its detection layers (Python, Wazuh, Sigma; the last two pending lab validation). In the
+  Navigator: Open Existing Layer, then Upload from local. Incident layers hold no raw log text.
+- CLI: `..\.venv\Scripts\python.exe -m soc_engine.mitre tests\fixtures\scenario6_multi_stage.jsonl [--json] [--layers DIR]`
+  Scenario 6: 7 techniques in matrix order, from Initial Access (T1078.002) to C2 (T1071.001).
