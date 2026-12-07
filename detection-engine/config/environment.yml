@@ -1,0 +1,24 @@
+# Environment used by severity scoring (soc_engine.severity, Phase 5).
+# Sample values for the lab and the synthetic test data: replace them with your own inventory.
+#
+# criticality: critical (business stops without it, e.g. a domain controller),
+#              high (important server or security tool), normal (a workstation).
+# Hosts not listed here are treated as normal.
+assets:
+  - host: DC01.lab.local
+    criticality: critical
+    role: domain controller
+  - host: soc-server
+    criticality: high
+    role: Wazuh manager (SIEM)
+  - host: WS01.lab.local
+    criticality: normal
+    role: user workstation
+  - host: WS02.lab.local
+    criticality: normal
+    role: user workstation
+
+# Accounts with administrative rights. Matched by name; the domain part is ignored.
+privileged_accounts:
+  - LAB\Administrator
+  - LAB\soc-admin

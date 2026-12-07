@@ -322,7 +322,7 @@ def _build_incident(
         sequences=find_sequences(alerts),
         timeline=build_timeline(alerts, context),
         hosts=hosts,
-        accounts=_accounts(alerts),
+        accounts=involved_accounts(alerts),
         ip_addresses=_ip_addresses(alerts),
         techniques=tuple(dict.fromkeys(technique for alert in alerts for technique in alert.mitre)),
     )
@@ -377,7 +377,8 @@ def _title(alerts: tuple[Alert, ...], stages: tuple[Stage, ...], hosts: tuple[st
     return f"{headline.rule_name} and {others} related alert{'s' if others > 1 else ''} on {where}"
 
 
-def _accounts(alerts: tuple[Alert, ...]) -> tuple[str, ...]:
+def involved_accounts(alerts: Sequence[Alert]) -> tuple[str, ...]:
+    """Every account the alerts name (users, group members, new accounts, spray targets)."""
     found: dict[str, str] = {}  # lower-case spelling -> first spelling seen
     for alert in alerts:
         names = [alert.entities.get(entity) for entity in ACCOUNT_ENTITIES]

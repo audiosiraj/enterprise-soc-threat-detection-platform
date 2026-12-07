@@ -28,7 +28,8 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 2 | Software | Detection rules for the six scenarios ([register](test-results/detection-register.md)) | ✅ Done (15 rules, 203 tests pass; lab validation pending) |
 | 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules); **pending lab validation** |
 | 4 | Software | Correlation engine: alerts to incidents with stages and timelines ([notes](detection-engine/README.md)) | ✅ Done (scenario 6: 7 alerts -> 2 incidents) |
-| 5–12 | Software | Severity, MITRE mapper, threat intel, false-positive analyser, reports, AI assistant, dry-run playbooks, Streamlit dashboard | ⬜ Not started |
+| 5 | Software | Severity & confidence: explainable scores and P1–P4 priority ([notes](detection-engine/README.md)) | ✅ Done (scenario 6 = P1) |
+| 6–12 | Software | MITRE mapper, threat intel, false-positive analyser, reports, AI assistant, dry-run playbooks, Streamlit dashboard | ⬜ Not started |
 | 13–21 | Lab | VM lab, Wazuh, endpoint telemetry, rule validation, attack simulations, live response, re-testing on our own logs | ⬜ Later |
 | 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
 

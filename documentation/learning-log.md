@@ -86,3 +86,31 @@ Startup-folder alerts carry the writing process's GUID so they can be correlated
    tell you about how the attacker ran commands, and what would you search for next?
 3. Correlation turned 7 alerts into 2 incidents. When could it wrongly merge two unrelated
    incidents, or split one attack into two, and how would you notice during triage?
+
+---
+
+## Phase 5: severity and confidence engine (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/severity/scoring.py`: the points model, with severity factors, confidence factors,
+   bands and the P1–P4 priority matrix; `assess_alert` and `assess_incident` explain every point.
+2. `soc_engine/severity/environment.py`: loads and checks `config/environment.yml` (asset
+   criticality and privileged accounts) with `yaml.safe_load`, refusing unknown or unsafe content.
+3. `soc_engine/severity/__main__.py`: the triage-queue CLI, which prints incidents most urgent
+   first, with every factor behind both scores.
+4. `config/environment.yml`: a sample inventory (DC01 critical, soc-server high, workstations
+   normal) and the privileged account list.
+5. `tests/test_severity.py`: band thresholds, factor arithmetic, scenario 6 = P1, threat-intel
+   and allowlist hooks, unsafe YAML refused, CLI and public-file expectations.
+
+Also changed: every rule now has a base confidence (how specific its signal is).
+
+**Team-lead questions (unanswered)**
+
+1. Scenario 6 scores severity 90 although bob is an ordinary user on an ordinary workstation.
+   Which one extra fact would make it unquestionably critical, and which factor would carry it?
+2. NETWORK SERVICE and Guest added to Administrators is P1 with only medium confidence. Would
+   you escalate at once? What would you check first to confirm or dismiss it?
+3. Why keep severity and confidence as two scores instead of one risk number? Give an example
+   where a single number would mislead the analyst.

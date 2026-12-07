@@ -73,3 +73,27 @@ The project's independent Python detection engine. Run the commands from this fo
 - Limits: a stage is the rule's most likely place in an attack, not proof (PowerShell's LDAP
   traffic in the UserHunter file is really discovery); weak links can join two unrelated
   activities of one account within 2 h.
+
+## Phase 5: severity and confidence (`soc_engine.severity`)
+
+- Two separate scores (0–100), each the sum of named factors; every factor is listed with its
+  points and reason, including those that added nothing.
+
+  | Severity: how bad if true? | Points | Confidence: how sure it is malicious? | Points |
+  |---|---|---|---|
+  | Base severity (low/medium/high/critical) | 10/30/55/80 | Rule specificity (low/medium/high) | 20/40/60 |
+  | Furthest stage, if 2+ stages | 5–20 | Independent log sources beyond the first | +10 each, max 20 |
+  | Successful logon after failures | +15 | Further rules that fired | +5 each, max 15 |
+  | Privileged account involved | +15 | Attack-stage sequences matched | +10 each, max 20 |
+  | Asset criticality (high/critical) | +10/+20 | Threat-intel match (Phase 7) | +20 |
+  | Extra hosts/accounts | +5 each, max 20 | Allowlist match (Phase 8) / missing context | −30 / −5 each |
+
+- Bands: severity critical ≥ 80, high ≥ 55, medium ≥ 30; confidence high ≥ 70, medium ≥ 40.
+  Severity never drops below the rule's base severity. Priority P1–P4 comes from a matrix of the
+  two bands (high severity + low confidence = P2: investigate promptly, don't escalate blindly).
+- `config/environment.yml`: sample asset inventory and privileged accounts (read with
+  `yaml.safe_load`). Accounts match by name, ignoring the domain, so any `Administrator` counts.
+- CLI (the triage queue, most urgent first):
+  `..\.venv\Scripts\python.exe -m soc_engine.severity tests\fixtures\scenario6_multi_stage.jsonl [--json]`
+  Scenario 6: P1 (severity critical 90, confidence high 85); the lone Run key: P2.
+- The weights are a documented starting point; Phase 21 re-checks them on lab telemetry.
