@@ -21,12 +21,13 @@ from builders import (
     task_xml,
 )
 
-from soc_engine.rules import ALL_RULES, SEVERITIES, TACTICS, TECHNIQUES, run_rules
+from soc_engine.rules import ALL_RULES, CONFIDENCES, SEVERITIES, TACTICS, TECHNIQUES, run_rules
 
 TESTS_DIR = Path(__file__).parent
 REGISTER_FIELDS = (
     "rule_id", "name", "scenario", "data_source", "event_ids", "condition", "threshold", "mitre",
-    "tactic", "base_severity", "expected_result", "false_positives", "limitations", "tests",
+    "tactic", "base_severity", "base_confidence", "expected_result", "false_positives", "limitations",
+    "tests",
 )
 
 # The tactics of each technique the rules map, copied from MITRE ATT&CK v20.1 (Enterprise) on
@@ -69,6 +70,7 @@ def test_every_rule_fills_every_register_field():
         for field in REGISTER_FIELDS:
             assert getattr(rule, field, None), f"{rule.rule_id} has no {field}"
         assert rule.base_severity in SEVERITIES
+        assert rule.base_confidence in CONFIDENCES
 
 
 def test_every_listed_validation_test_exists():

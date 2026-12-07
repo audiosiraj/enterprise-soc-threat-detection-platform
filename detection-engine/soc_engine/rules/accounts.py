@@ -90,6 +90,7 @@ class PrivilegedGroupMemberAdded(Rule):
     tactic = "Privilege Escalation"
     mitre = ("T1098",)
     base_severity = "high"
+    base_confidence = "medium"
     expected_result = (
         "One alert per membership change, naming the group, the member SID and who made the change."
     )
@@ -162,6 +163,7 @@ class NewAccountMadePrivileged(Rule):
     tactic = "Persistence"
     mitre = ("T1136", "T1136.001", "T1136.002", "T1098")
     base_severity = "high"
+    base_confidence = "medium"
     expected_result = (
         "One alert per privileged group the new account joins, with the creation and the "
         "group change as evidence."

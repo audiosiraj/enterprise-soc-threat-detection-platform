@@ -76,6 +76,7 @@ class Beaconing(Rule):
     tactic = "Command and Control"
     mitre = ("T1071.001", "T1071.004")
     base_severity = "medium"
+    base_confidence = "low"
     expected_result = (
         "One alert per program and destination that beacons, with the average interval and "
         "the jitter."
@@ -189,6 +190,7 @@ class InterpreterNetworkActivity(Rule):
     tactic = "Command and Control"
     mitre = ("T1059", "T1059.001", "T1105", "T1218.005", "T1218.010", "T1218.011")
     base_severity = "medium"
+    base_confidence = "low"
     expected_result = (
         "One alert per process, listing the destinations and DNS names it reached; the process "
         "GUID links it to the process-creation alert."
@@ -271,6 +273,7 @@ class PortScan(Rule):
     tactic = "Discovery"
     mitre = ("T1046",)
     base_severity = "medium"
+    base_confidence = "medium"
     expected_result = "One alert per scanning burst, with the number of ports and the processes."
     false_positives = (
         "Vulnerability scanners and inventory tools scan on purpose; a client talking to a "

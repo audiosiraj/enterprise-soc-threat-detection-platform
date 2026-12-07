@@ -151,6 +151,7 @@ class SuspiciousPowerShellCommand(Rule):
     tactic = "Execution"
     mitre = ("T1059.001", "T1027.010", "T1105", "T1564.003")
     base_severity = "medium"
+    base_confidence = "medium"
     expected_result = (
         "One alert per suspicious PowerShell start, with the decoded command, the user, the "
         "parent process and the logon ID."
@@ -257,6 +258,7 @@ class SuspiciousScriptBlock(Rule):
     tactic = "Execution"
     mitre = ("T1059.001", "T1105", "T1140")
     base_severity = "high"
+    base_confidence = "medium"
     expected_result = "One alert per matching script block, with the URL when one is present."
     false_positives = (
         "Installers and admin bootstrap scripts (for example package-manager installers) "
@@ -346,6 +348,7 @@ class OfficeSpawnsInterpreter(Rule):
         "T1218.011",
     )
     base_severity = "high"
+    base_confidence = "high"
     expected_result = (
         "One alert per child process, naming the Office parent and mapping the child's own "
         "technique as well as T1204.002."

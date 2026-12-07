@@ -76,22 +76,23 @@ def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
         f"- **Public datasets:** {pins}. Files are listed in `soc_engine/datasets.py`.",
         "- **Scenario 6 (multi-stage attack)** is covered by these rules together:",
         f"  `tests/{CHAIN_TEST}`. Phase 4 correlates the stages into one incident.",
-        "- **Base severity** is each rule's starting point; Phase 5 calculates the final severity",
-        "  and confidence.",
+        "- **Base severity** and **base confidence** are each rule's starting points;",
+        "  `soc_engine.severity` (Phase 5) calculates the final severity and confidence.",
         "- **Wazuh and Sigma versions** of these detections (pending lab validation) are in",
         "  [wazuh-sigma-register.md](wazuh-sigma-register.md).",
         "",
         "## Summary",
         "",
-        "| Rule ID | Name | Scenario | MITRE ATT&CK | Base severity | Public datasets: expected / actual alerts |",
-        "|---|---|---|---|---|---|",
+        "| Rule ID | Name | Scenario | MITRE ATT&CK | Base severity | Base confidence | Public datasets: expected / actual alerts |",
+        "|---|---|---|---|---|---|---|",
     ]
     for rule in rules:
         expected = sum(EXPECTED_ON_PUBLIC_DATASETS.get(rule.rule_id, {}).values())
         actual = sum(results.get(rule.rule_id, Counter()).values())
         lines.append(
             f"| {rule.rule_id} | {cell(rule.name)} | {cell(rule.scenario)} | "
-            f"{cell(', '.join(rule.mitre))} | {rule.base_severity} | {expected} / {actual} |"
+            f"{cell(', '.join(rule.mitre))} | {rule.base_severity} | {rule.base_confidence} | "
+            f"{expected} / {actual} |"
         )
 
     for rule in rules:
@@ -115,6 +116,7 @@ def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
             ("MITRE ATT&CK", techniques),
             ("ATT&CK tactic (attack stage)", rule.tactic),
             ("Base severity", rule.base_severity),
+            ("Base confidence (signal specificity)", rule.base_confidence),
             ("Expected result", f"{rule.expected_result} Public datasets: {describe_counts(expected_counts)}"),
             ("Actual result", f"Public datasets: {describe_counts(actual_counts)} {verdict}"),
             ("False-positive considerations", rule.false_positives),

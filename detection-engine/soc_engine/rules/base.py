@@ -13,6 +13,8 @@ from soc_engine.rules.helpers import sort_key
 
 # Starting severities, lowest first. Phase 5 turns them into a final severity and confidence.
 SEVERITIES = ("low", "medium", "high", "critical")
+# How specific a rule's signal is, lowest first: how likely one alert alone is malicious.
+CONFIDENCES = ("low", "medium", "high")
 
 # ATT&CK techniques the rules can map, with their official names. A test checks that every
 # technique a rule uses is listed here. Phase 6 replaces this with the full MITRE mapper.
@@ -81,6 +83,7 @@ class Alert:
     mitre: tuple[str, ...]  # techniques THIS alert's evidence supports
     tactic: str  # the rule's attack stage (one of TACTICS); Phase 4 orders incidents by it
     base_severity: str  # the rule's starting point; Phase 5 scores the final severity
+    base_confidence: str  # the rule's specificity; Phase 5 scores the final confidence
     entities: dict[str, str]  # who and what is involved: user, src_ip, process, task, ...
     evidence: tuple[NormalisedEvent, ...]  # the triggering events, oldest first
 
@@ -106,6 +109,7 @@ class Alert:
             "mitre": list(self.mitre),
             "tactic": self.tactic,
             "base_severity": self.base_severity,
+            "base_confidence": self.base_confidence,
             "entities": dict(self.entities),
             "evidence": [event.raw_ref for event in self.evidence],
         }
@@ -131,6 +135,7 @@ class Rule:
     mitre: tuple[str, ...]  # every technique this rule can map
     tactic: str  # the attack stage the rule most likely shows (one of TACTICS)
     base_severity: str
+    base_confidence: str  # specificity of the signal (one of CONFIDENCES)
     expected_result: str
     false_positives: str
     limitations: str
@@ -166,6 +171,8 @@ class Rule:
         severity = severity or self.base_severity
         if severity not in SEVERITIES:
             raise ValueError(f"{self.rule_id}: unknown severity {severity!r}")
+        if self.base_confidence not in CONFIDENCES:
+            raise ValueError(f"{self.rule_id}: unknown confidence {self.base_confidence!r}")
         return Alert(
             rule_id=self.rule_id,
             rule_name=self.name,
@@ -175,6 +182,7 @@ class Rule:
             mitre=techniques,
             tactic=self.tactic,
             base_severity=severity,
+            base_confidence=self.base_confidence,
             entities={key: str(value) for key, value in entities.items() if value not in (None, "")},
             evidence=ordered,
         )
