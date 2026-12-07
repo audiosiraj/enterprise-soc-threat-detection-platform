@@ -1,0 +1,37 @@
+# Allowlist (soc_engine.falsepositives, Phase 8): activity the SOC has reviewed and approved.
+# Sample entries for the synthetic Phase 8 test data (tests/fp_dataset.py); replace them with
+# your own. A test proves they match nothing in scenario 6 or the public datasets.
+#
+# Every entry needs: id, rules (never all rules), match (entity values that must ALL match;
+# * and ? are wildcards; *_ip takes an address or a network of /24 or narrower), action
+# (suppress: out of the queue into the suppression log; downscore: lower confidence),
+# justification, owner, created and expires (at most 365 days apart). reference is optional.
+# Entries apply only between created and expires, judged on the day of the activity.
+entries:
+  - id: AL-001
+    rules: [PY-NET-003]
+    match:
+      src_ip: 10.10.40.5
+    action: suppress
+    justification: >-
+      SCAN01 (10.10.40.5) is the approved vulnerability scanner; it scans the server network
+      every month.
+    owner: soc-team-lead
+    reference: CHG-1001 (sample change ticket)
+    created: 2026-11-01
+    expires: 2027-04-30
+
+  - id: AL-002
+    rules: [PY-ACCT-001]
+    match:
+      host: WS12.lab.local
+      user: LAB\itadmin
+      member_sid: S-1-5-21-1000000001-1000000002-1000000003-1105
+    action: downscore
+    justification: >-
+      Approved change: erin is a local administrator of WS12 while she packages software for
+      the lab, added by the IT admin account only.
+    owner: it-service-desk
+    reference: CHG-1002 (sample change ticket)
+    created: 2026-11-09
+    expires: 2027-02-09

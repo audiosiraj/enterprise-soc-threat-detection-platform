@@ -63,7 +63,8 @@ SYSMON = {
     "Channel": "Microsoft-Windows-Sysmon/Operational",
 }
 AUDIT_SUCCESS, AUDIT_FAILURE = "0x8020000000000000", "0x8010000000000000"
-SECURITY_TASKS = {4624: "12544", 4625: "12544", 4698: "12804"}
+# Task: the audit subcategory (Logon 12544, Other Object Access 12804, Security Group Management 13826).
+SECURITY_TASKS = {4624: "12544", 4625: "12544", 4698: "12804", 4732: "13826"}
 
 
 def encode(command: str) -> str:
@@ -74,12 +75,13 @@ def encode(command: str) -> str:
 class Builder:
     """Collects records; every channel on every host numbers its own records from 1."""
 
-    def __init__(self):
+    def __init__(self, t0: datetime = T0):
+        self.t0 = t0  # the "seconds" given to add() count from here
         self.records: list[dict] = []
         self.next_record_id: dict[tuple[str, str], int] = {}
 
     def add(self, envelope: dict, host: str, seconds: float, event_id: int, **fields) -> None:
-        moment = T0 + timedelta(seconds=seconds)
+        moment = self.t0 + timedelta(seconds=seconds)
         key = (host, envelope["Channel"])
         self.next_record_id[key] = self.next_record_id.get(key, 0) + 1
         record = {
