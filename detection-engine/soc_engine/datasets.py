@@ -36,6 +36,12 @@ SOURCES = {
         "8305693956b88042917970c8d22b1277d41865cf",
         "GPL-2.0",
     ),
+    # MITRE ATT&CK v20.1 (Enterprise) in STIX 2.1: the pinned data of the ATT&CK mapper.
+    "attack": (
+        "mitre-attack/attack-stix-data",
+        "a8db2f52eb933c9c99060c123e088b3326d3a607",
+        "MITRE ATT&CK Terms of Use",
+    ),
 }
 
 
@@ -112,7 +118,13 @@ WAZUH_RULESET = tuple(
         ("0915-win-powershell_rules.xml", "b358b3c4dd597fde075e7749401feff78728431f9e24c77a3c01399cac10739f"),
     )
 )
-ALL_DOWNLOADS = MANIFEST + WAZUH_RULESET  # + on tuples joins them
+# 55 MB. soc_engine.mitre extracts the small committed subset mitre-attack/attack-subset.json.
+ATTACK_BUNDLE = DatasetFile(
+    "attack",
+    "enterprise-attack/enterprise-attack-20.1.json",
+    "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+)
+ALL_DOWNLOADS = MANIFEST + WAZUH_RULESET + (ATTACK_BUNDLE,)  # + on tuples joins them
 
 
 def sha256_of(path: Path) -> str:

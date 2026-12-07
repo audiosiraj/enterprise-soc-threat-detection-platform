@@ -14,8 +14,9 @@ from sigma.correlations import SigmaCorrelationRule
 from sigma.rule import SigmaStatus
 
 from soc_engine.datasets import MANIFEST
+from soc_engine.mitre import load_catalogue
 from soc_engine.parser import parse_file
-from soc_engine.rules import ALL_RULES, TECHNIQUES, run_rules
+from soc_engine.rules import ALL_RULES, run_rules
 from soc_engine.rules.accounts import NewAccountMadePrivileged
 from soc_engine.rules.authentication import BruteForce, PasswordSpray, SuccessAfterFailures
 from soc_engine.rules.network import PortScan
@@ -66,7 +67,7 @@ def test_every_python_rule_has_a_sigma_rule_unless_not_expressible():
 
 
 def test_technique_tags_are_techniques_we_map():
-    known = set(TECHNIQUES) | {technique.split(".")[0] for technique in TECHNIQUES}
+    known = set(load_catalogue().techniques)  # the Python rules' techniques and their parents
     for rule in COLLECTION.rules:
         for tag in rule.tags:
             if re.fullmatch(r"t\d{4}(\.\d{3})?", tag.name):

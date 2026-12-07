@@ -9,8 +9,9 @@ import pytest
 from rule_samples import MODELLED_SAMPLES
 
 from soc_engine.datasets import MANIFEST
+from soc_engine.mitre import load_catalogue
 from soc_engine.parser import parse_file
-from soc_engine.rules import ALL_RULES, TECHNIQUES
+from soc_engine.rules import ALL_RULES
 from soc_engine.rules.accounts import NewAccountMadePrivileged
 from soc_engine.rules.authentication import BruteForce, PasswordSpray, SuccessAfterFailures
 from soc_engine.rules.network import PortScan
@@ -71,7 +72,7 @@ def test_levels_descriptions_and_mitre_ids_are_valid():
     for rule in CUSTOM:
         assert 0 <= rule.level <= 15, rule.rule_id
         assert rule.description, rule.rule_id
-        assert set(rule.mitre) <= set(TECHNIQUES), rule.rule_id
+        assert set(rule.mitre) <= set(load_catalogue().techniques), rule.rule_id
 
 
 def test_fields_are_eventchannel_fields_and_patterns_compile():

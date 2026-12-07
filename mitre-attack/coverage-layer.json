@@ -1,0 +1,793 @@
+{
+  "name": "SOC platform: detection coverage",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.3.2",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques the project's detection rules map, scored by the number of detection layers with a rule for each (Python engine, Wazuh, Sigma). Python rules are tested on public datasets and synthetic events; Wazuh and Sigma rules are checked offline only and are pending lab validation (Phase 17). Coverage means a rule exists, not that every variant of the technique is detected.",
+  "filters": {
+    "platforms": [
+      "Windows"
+    ]
+  },
+  "sorting": 3,
+  "layout": {
+    "layout": "side",
+    "showID": true,
+    "showName": true
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1027.010",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-001"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100110"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "proc_creation_win_powershell_encoded_command.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1027.010",
+          "url": "https://attack.mitre.org/techniques/T1027/010"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1036.004",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PERS-001"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1036.004",
+          "url": "https://attack.mitre.org/techniques/T1036/004"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1037.001",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PERS-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100125"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "registry_set_autostart_value.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1037.001",
+          "url": "https://attack.mitre.org/techniques/T1037/001"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1046",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-NET-003"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100145"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "net_connection_port_scan_correlation.yml, net_connection_win_any.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1046",
+          "url": "https://attack.mitre.org/techniques/T1046"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1053.005",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PERS-001"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100120, 100121, 100122, 100123"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_scheduled_task_suspicious.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1053.005",
+          "url": "https://attack.mitre.org/techniques/T1053/005"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1059",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003, PY-NET-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100115"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "proc_creation_win_office_spawns_interpreter.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1059",
+          "url": "https://attack.mitre.org/techniques/T1059"
+        }
+      ],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-001, PY-PS-002, PY-PS-003, PY-NET-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100110, 100111, 100112, 100113, 100114, 100140, 100143"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "dns_query_win_interpreter.yml, net_connection_win_interpreter_outbound.yml, proc_creation_win_powershell_download_cradle.yml, proc_creation_win_powershell_encoded_command.yml, proc_creation_win_powershell_hidden_policy_bypass.yml, ps_script_win_download_or_decode_and_run.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1059.001",
+          "url": "https://attack.mitre.org/techniques/T1059/001"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1059.003",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1059.003",
+          "url": "https://attack.mitre.org/techniques/T1059/003"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1059.005",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1059.005",
+          "url": "https://attack.mitre.org/techniques/T1059/005"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1059.007",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1059.007",
+          "url": "https://attack.mitre.org/techniques/T1059/007"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1071.001",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-NET-001"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1071.001",
+          "url": "https://attack.mitre.org/techniques/T1071/001"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1071.004",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-NET-001"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1071.004",
+          "url": "https://attack.mitre.org/techniques/T1071/004"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1078",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-AUTH-003"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100102"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_success_after_brute_force_correlation.yml, win_security_successful_logon.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1078",
+          "url": "https://attack.mitre.org/techniques/T1078"
+        }
+      ],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1078.002",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-AUTH-003"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1078.002",
+          "url": "https://attack.mitre.org/techniques/T1078/002"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1078.003",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-AUTH-003"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1078.003",
+          "url": "https://attack.mitre.org/techniques/T1078/003"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1098",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-ACCT-001, PY-ACCT-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100150, 100151, 100152"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_new_account_made_privileged_correlation.yml, win_security_privileged_group_member_added.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1098",
+          "url": "https://attack.mitre.org/techniques/T1098"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1105",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-001, PY-PS-002, PY-NET-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100111, 100113"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "dns_query_win_interpreter.yml, net_connection_win_interpreter_outbound.yml, proc_creation_win_powershell_download_cradle.yml, ps_script_win_download_or_decode_and_run.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1105",
+          "url": "https://attack.mitre.org/techniques/T1105"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1110",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Sigma",
+      "metadata": [
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_failed_logon.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1110",
+          "url": "https://attack.mitre.org/techniques/T1110"
+        }
+      ],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1110.001",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-AUTH-001, PY-AUTH-003"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100100, 100102"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_brute_force_burst_correlation.yml, win_security_brute_force_correlation.yml, win_security_success_after_brute_force_correlation.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1110.001",
+          "url": "https://attack.mitre.org/techniques/T1110/001"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1110.003",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-AUTH-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100101"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_password_spray_correlation.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1110.003",
+          "url": "https://attack.mitre.org/techniques/T1110/003"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1136",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-ACCT-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100152"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_new_account_made_privileged_correlation.yml, win_security_user_account_created.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1136",
+          "url": "https://attack.mitre.org/techniques/T1136"
+        }
+      ],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1136.001",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-ACCT-002"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1136.001",
+          "url": "https://attack.mitre.org/techniques/T1136/001"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1136.002",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-ACCT-002"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1136.002",
+          "url": "https://attack.mitre.org/techniques/T1136/002"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1140",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100114"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "ps_script_win_download_or_decode_and_run.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1140",
+          "url": "https://attack.mitre.org/techniques/T1140"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1204.002",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100115"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "proc_creation_win_office_spawns_interpreter.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1204.002",
+          "url": "https://attack.mitre.org/techniques/T1204/002"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1218.005",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003, PY-NET-002"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1218.005",
+          "url": "https://attack.mitre.org/techniques/T1218/005"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1218.010",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003, PY-NET-002"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1218.010",
+          "url": "https://attack.mitre.org/techniques/T1218/010"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1218.011",
+      "score": 1,
+      "comment": "Detected by 1 of 3 layers: Python",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-003, PY-NET-002"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1218.011",
+          "url": "https://attack.mitre.org/techniques/T1218/011"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1543.003",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PERS-004"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100130, 100131"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "win_security_service_install_suspicious.yml, win_system_service_install_suspicious.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1543.003",
+          "url": "https://attack.mitre.org/techniques/T1543/003"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1547.001",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PERS-002, PY-PERS-003"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100124, 100127, 100128, 100129"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "file_event_win_startup_folder.yml, registry_set_autostart_value.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1547.001",
+          "url": "https://attack.mitre.org/techniques/T1547/001"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1547.004",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PERS-002"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100126"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "registry_set_autostart_value.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1547.004",
+          "url": "https://attack.mitre.org/techniques/T1547/004"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1564.003",
+      "score": 3,
+      "comment": "Detected by 3 of 3 layers: Python, Wazuh, Sigma",
+      "metadata": [
+        {
+          "name": "Python",
+          "value": "PY-PS-001"
+        },
+        {
+          "name": "Wazuh (pending lab validation)",
+          "value": "100112"
+        },
+        {
+          "name": "Sigma (pending lab validation)",
+          "value": "proc_creation_win_powershell_hidden_policy_bypass.yml"
+        }
+      ],
+      "links": [
+        {
+          "label": "ATT&CK T1564.003",
+          "url": "https://attack.mitre.org/techniques/T1564/003"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1027",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1036",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1037",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1053",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1071",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1204",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1218",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1543",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1547",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1564",
+      "showSubtechniques": true
+    }
+  ],
+  "metadata": [
+    {
+      "name": "Generated by",
+      "value": "python -m soc_engine.mitre.build"
+    },
+    {
+      "name": "ATT&CK data",
+      "value": "Enterprise v20.1 (modified 2026-11-05)"
+    },
+    {
+      "name": "Copyright",
+      "value": "Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation."
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#c6dbef",
+      "#6baed6",
+      "#2171b5"
+    ],
+    "minValue": 1,
+    "maxValue": 3
+  },
+  "legendItems": [
+    {
+      "label": "1 layer",
+      "color": "#c6dbef"
+    },
+    {
+      "label": "2 layers",
+      "color": "#6baed6"
+    },
+    {
+      "label": "3 layers: Python, Wazuh and Sigma",
+      "color": "#2171b5"
+    }
+  ]
+}

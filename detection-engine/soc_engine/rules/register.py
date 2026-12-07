@@ -12,8 +12,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from soc_engine.datasets import MANIFEST, SOURCES
+from soc_engine.mitre.attack import load_catalogue
+from soc_engine.mitre.mapper import reviewed_mapping
 from soc_engine.parser import parse_file
-from soc_engine.rules.base import TECHNIQUES, Rule
+from soc_engine.rules.base import Rule
 from soc_engine.rules.engine import ALL_RULES, run_rules
 
 REGISTER_PATH = Path(__file__).resolve().parents[3] / "test-results" / "detection-register.md"
@@ -55,6 +57,12 @@ def cell(text: object) -> str:
     return " ".join(str(text).split()).replace("|", "\\|")
 
 
+def attack_mapping(rule: Rule, technique_id: str) -> str:
+    """'T1110.001 Brute Force: Password Guessing (Credential Access): why ...'"""
+    technique, tactic, rationale = reviewed_mapping(rule.rule_id, technique_id, load_catalogue())
+    return f"{technique_id} {technique.full_name} ({tactic.name}): {rationale}"
+
+
 def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
     """The whole register as Markdown. Deterministic: no dates, so it only changes with the code."""
     dataset_sources = {item.source for item in MANIFEST}  # a set: each source once
@@ -76,6 +84,9 @@ def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
         f"- **Public datasets:** {pins}. Files are listed in `soc_engine/datasets.py`.",
         "- **Scenario 6 (multi-stage attack)** is covered by these rules together:",
         f"  `tests/{CHAIN_TEST}`. Phase 4 correlates the stages into one incident.",
+        "- **MITRE ATT&CK:** each technique, the tactic its evidence shows, and why. The reasons are",
+        "  reviewed in `soc_engine/mitre/mapper.py` and checked against the pinned ATT&CK v"
+        f"{load_catalogue().version} data.",
         "- **Base severity** and **base confidence** are each rule's starting points;",
         "  `soc_engine.severity` (Phase 5) calculates the final severity and confidence.",
         "- **Wazuh and Sigma versions** of these detections (pending lab validation) are in",
@@ -103,7 +114,7 @@ def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
             if actual_counts == expected_counts
             else "**DOES NOT MATCH the expected result.**"
         )
-        techniques = "<br>".join(f"{t} {TECHNIQUES[t]}" for t in rule.mitre)
+        techniques = "<br>".join(attack_mapping(rule, technique_id) for technique_id in rule.mitre)
         evidence = "<br>".join(f"`tests/{test}`" for test in (*rule.tests, REGRESSION_TEST))
         fields = (
             ("Rule ID", rule.rule_id),
