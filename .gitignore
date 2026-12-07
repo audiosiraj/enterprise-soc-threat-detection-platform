@@ -33,6 +33,8 @@ detection-engine/datasets/*
 # Threat intelligence: third-party feed snapshots and cached online lookups (Phase 7)
 threat-intelligence/snapshots/
 threat-intelligence/cache/
+# Baselines built from logs hold account names, addresses and command lines (Phase 8)
+detection-engine/baselines/
 **/output/raw/
 archives.json
 alerts.json

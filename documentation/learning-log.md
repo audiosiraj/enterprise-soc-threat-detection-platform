@@ -143,6 +143,34 @@ Also changed: every rule now has a base confidence (how specific its signal is).
 
 ---
 
+## Phase 8: false-positive analyser (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/falsepositives/allowlist.py`, `config/allowlist.yml`: rule-scoped allowlist
+   entries with a justification, owner, ticket and expiry; only an active entry can suppress.
+2. `soc_engine/falsepositives/baseline.py`: records the behaviour in a known-good period and
+   says whether an alert's evidence was all seen before (established), partly, or never.
+3. `soc_engine/falsepositives/analyser.py`: reviews each alert, then decides per incident
+   (suppressed, down-scored, kept) and feeds the reasons to Phase 5's confidence score.
+4. `soc_engine/falsepositives/tuning.py`, `config/tuning-records.yml`: six real tuning
+   decisions, each with the test that proves it and the risk it accepts.
+5. `soc_engine/falsepositives/__main__.py`, `tests/fp_dataset.py`, `tests/test_falsepositives.py`:
+   the CLI (analyse, baseline, tuning), a known-good week and a review day, and 82 tests.
+
+**Team-lead questions (unanswered)**
+
+1. The inventory agent's PowerShell on WS11 is down-scored by the baseline, yet the incident
+   stays at full confidence. Why? What would you check about 198.51.100.77, and in what order?
+2. frank's 6 failed logons were down-scored because he logs on from that PC every day, but the
+   incident stays P2. Why does a known-benign explanation lower confidence and not severity?
+   What would make you escalate it anyway?
+3. The vulnerability scanner's port scan is suppressed, not down-scored. Why can only an
+   allowlist entry suppress, never the baseline? How could an attacker abuse an allowlist entry
+   like AL-001, and what limits that risk?
+
+---
+
 ## Phase 7: threat intelligence enrichment (2026-12-07)
 
 **What the new files do**

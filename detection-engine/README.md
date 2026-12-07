@@ -134,3 +134,28 @@ The project's independent Python detection engine. Run the commands from this fo
   for a day in `threat-intelligence/cache/` (git-ignored). VirusTotal adds every queried
   indicator to its dataset, and its public API is for non-commercial use only.
 - CLI: `..\.venv\Scripts\python.exe -m soc_engine.threatintel tests\fixtures\scenario6_multi_stage.jsonl [--json] [--online]`
+
+## Phase 8: false-positive analyser (`soc_engine.falsepositives`)
+
+- **Allowlist** (`config/allowlist.yml`): each entry names its rules, the entity values that must
+  all match (wildcards; an address or a /24-or-narrower network for `*_ip`), an action, a
+  justification, an owner and an expiry (at most 365 days). Dates are judged on the day of the
+  activity; expired entries are shown, never applied. Only an allowlist entry can **suppress**.
+- **Baseline**: behaviour seen in a known-good period (logons by source, process and command
+  lines, tasks, services, autostarts, connections, DNS, group changes). An alert whose evidence
+  was all seen before is **down-scored** (Phase 5's −30 confidence factor), never hidden. A failed
+  logon counts as seen when the account logs on successfully from that source (old password on
+  a device). A baseline is ignored for activity inside or before its period (poisoning).
+- **Threshold review**: rules that fire on the known-good data are tuning candidates.
+  `config/tuning-records.yml` holds the tuning already done (problem, change, test, risk).
+- **Per-incident decision**: suppressed only if every alert is suppressed; down-scored only if
+  every alert is explained. An approved tool linked to unexplained activity keeps full confidence.
+- Sample data: `tests/fp_dataset.py` builds a known-good week and a review day (stale password,
+  inventory agent, approved admin change, approved scanner, plus the agent calling a new address).
+- CLI:
+  `..\.venv\Scripts\python.exe -m soc_engine.falsepositives baseline tests\fixtures\fp_baseline_week.jsonl`
+  then `... analyse tests\fixtures\fp_review_day.jsonl --baseline baselines\baseline.json [--json]`
+  (1 suppressed, 4 down-scored, 1 kept), and `... tuning`. `baselines/` is git-ignored: a baseline
+  built from real logs holds account names, addresses and command lines.
+- Limits: matching is exact, so command lines that change on every run never match the baseline;
+  down-scoring lowers confidence, not severity, so a high-severity incident stays P2.

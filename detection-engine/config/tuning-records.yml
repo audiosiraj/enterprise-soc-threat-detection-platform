@@ -1,0 +1,92 @@
+# Tuning records (soc_engine.falsepositives, Phase 8): every change made to a rule to cut false
+# positives. Each record names the test that proves the benign case stays quiet (it must also be
+# in the rule's detection-register entry) and the risk: what the rule may now miss.
+# Show them with: python -m soc_engine.falsepositives tuning
+records:
+  - id: TR-001
+    rule: PY-AUTH-001
+    date: 2026-12-07
+    problem: >-
+      People mistype a password two or three times, and a device with an old password retries
+      a few times; single failed logons are everyday noise.
+    change: >-
+      Fire only at 5 or more failures for one account from one source within 5 minutes.
+    evidence:
+      - test_rules_authentication.py::test_brute_force_quiet_below_threshold
+    risk: >-
+      Slow guessing under 5 failures in 5 minutes, and failures spread over several sources,
+      are missed. Password spraying across accounts is left to PY-AUTH-002.
+
+  - id: TR-002
+    rule: PY-NET-003
+    date: 2026-12-07
+    problem: >-
+      A client talking to a domain controller or file server uses several ports (SMB, LDAP,
+      Kerberos, dynamic RPC), which looks like a small port scan.
+    change: >-
+      Fire only at 15 or more different destination ports between the same two addresses
+      within 60 seconds.
+    evidence:
+      - test_rules_network.py::test_port_scan_quiet_below_threshold_or_slow
+    risk: >-
+      Slow scans (a few ports a minute) and horizontal sweeps (one port on many hosts) are
+      missed. Approved scanners are handled by allowlist entries, not by a higher threshold.
+
+  - id: TR-003
+    rule: PY-PERS-002
+    date: 2026-12-07
+    problem: >-
+      A Winlogon Userinit or Shell value set back to its Windows default (for example when an
+      administrator undoes a change) is a write to an autostart value, but not persistence.
+    change: >-
+      A Userinit or Shell value equal to a Windows default (WINLOGON_DEFAULTS in the rule)
+      does not alert; every other value still does.
+    evidence:
+      - test_rules_persistence.py::test_other_registry_changes_are_quiet
+    risk: >-
+      A value that adds a second program to the default no longer equals it and still alerts.
+      An attacker resetting the value to cover their tracks is not alerted by this rule.
+
+  - id: TR-004
+    rule: PY-PERS-003
+    date: 2026-12-07
+    problem: >-
+      desktop.ini holds a folder's display settings and Startup folders normally contain one;
+      creating or rewriting it alerted although no startup program was added.
+    change: >-
+      A file named desktop.ini in a Startup folder does not alert.
+    evidence:
+      - test_rules_persistence.py::test_desktop_ini_and_other_folders_are_quiet
+    risk: >-
+      A file named desktop.ini is never alerted, whatever it contains. This assumes Windows does
+      not start desktop.ini at logon; to be confirmed in the lab (Phase 17).
+
+  - id: TR-005
+    rule: PY-NET-002
+    date: 2026-12-07
+    problem: >-
+      Admin scripts in PowerShell query domain controllers and internal servers all day (LDAP
+      389, SMB 445); scoring them like traffic to the internet flooded the queue.
+    change: >-
+      When every destination IP and DNS name is internal, the alert starts at low severity
+      instead of medium, with the reason "all destinations are internal". It still alerts.
+    evidence:
+      - test_rules_network.py::test_interpreter_internal_only_traffic_is_low
+    risk: >-
+      Lateral movement and internal staging between compromised hosts start at low severity;
+      correlation with other alerts in the same process or session still raises the incident.
+
+  - id: TR-006
+    rule: PY-NET-002
+    date: 2026-12-07
+    problem: >-
+      Programs talk to themselves over 127.0.0.1, browsers make thousands of connections, and an
+      inbound connection is not the interpreter reaching out.
+    change: >-
+      Only the listed interpreters and system tools are checked, only outgoing connections and
+      DNS lookups count, and loopback destinations are ignored.
+    evidence:
+      - test_rules_network.py::test_other_processes_inbound_and_loopback_are_quiet
+    risk: >-
+      A payload that talks only to a local proxy or tunnel on 127.0.0.1, or a renamed or
+      unlisted program, is not seen by this rule.
