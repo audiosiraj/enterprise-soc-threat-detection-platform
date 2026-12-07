@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Independent Python detection engine for the enterprise mini-SOC project"
 # Developed on Python 3.14, but soc-server (Ubuntu 24.04) runs 3.12: no newer features allowed.
 requires-python = ">=3.12"
-dependencies = ["python-evtx==0.8.1"]
+dependencies = ["python-evtx==0.8.1", "PyYAML==6.0.4"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

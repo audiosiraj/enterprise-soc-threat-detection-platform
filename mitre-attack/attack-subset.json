@@ -1,0 +1,767 @@
+{
+  "about": "An extract of MITRE ATT&CK (Enterprise): every tactic, the techniques this project maps and their parent techniques. Do not edit by hand; regenerate with: python -m soc_engine.mitre.build",
+  "attack": {
+    "domain": "enterprise-attack",
+    "name": "Enterprise ATT&CK",
+    "version": "20.1",
+    "modified": "2026-11-05T15:11:27.678Z"
+  },
+  "copyright": "Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.",
+  "source": {
+    "repository": "mitre-attack/attack-stix-data",
+    "commit": "a8db2f52eb933c9c99060c123e088b3326d3a607",
+    "path": "enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+    "licence": "MITRE ATT&CK Terms of Use"
+  },
+  "tactics": [
+    {
+      "id": "TA0043",
+      "shortname": "reconnaissance",
+      "name": "Reconnaissance",
+      "url": "https://attack.mitre.org/tactics/TA0043"
+    },
+    {
+      "id": "TA0042",
+      "shortname": "resource-development",
+      "name": "Resource Development",
+      "url": "https://attack.mitre.org/tactics/TA0042"
+    },
+    {
+      "id": "TA0001",
+      "shortname": "initial-access",
+      "name": "Initial Access",
+      "url": "https://attack.mitre.org/tactics/TA0001"
+    },
+    {
+      "id": "TA0002",
+      "shortname": "execution",
+      "name": "Execution",
+      "url": "https://attack.mitre.org/tactics/TA0002"
+    },
+    {
+      "id": "TA0003",
+      "shortname": "persistence",
+      "name": "Persistence",
+      "url": "https://attack.mitre.org/tactics/TA0003"
+    },
+    {
+      "id": "TA0004",
+      "shortname": "privilege-escalation",
+      "name": "Privilege Escalation",
+      "url": "https://attack.mitre.org/tactics/TA0004"
+    },
+    {
+      "id": "TA0005",
+      "shortname": "stealth",
+      "name": "Stealth",
+      "url": "https://attack.mitre.org/tactics/TA0005"
+    },
+    {
+      "id": "TA0112",
+      "shortname": "defense-impairment",
+      "name": "Defense Impairment",
+      "url": "https://attack.mitre.org/tactics/TA0112"
+    },
+    {
+      "id": "TA0006",
+      "shortname": "credential-access",
+      "name": "Credential Access",
+      "url": "https://attack.mitre.org/tactics/TA0006"
+    },
+    {
+      "id": "TA0007",
+      "shortname": "discovery",
+      "name": "Discovery",
+      "url": "https://attack.mitre.org/tactics/TA0007"
+    },
+    {
+      "id": "TA0008",
+      "shortname": "lateral-movement",
+      "name": "Lateral Movement",
+      "url": "https://attack.mitre.org/tactics/TA0008"
+    },
+    {
+      "id": "TA0009",
+      "shortname": "collection",
+      "name": "Collection",
+      "url": "https://attack.mitre.org/tactics/TA0009"
+    },
+    {
+      "id": "TA0011",
+      "shortname": "command-and-control",
+      "name": "Command and Control",
+      "url": "https://attack.mitre.org/tactics/TA0011"
+    },
+    {
+      "id": "TA0010",
+      "shortname": "exfiltration",
+      "name": "Exfiltration",
+      "url": "https://attack.mitre.org/tactics/TA0010"
+    },
+    {
+      "id": "TA0040",
+      "shortname": "impact",
+      "name": "Impact",
+      "url": "https://attack.mitre.org/tactics/TA0040"
+    }
+  ],
+  "techniques": [
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1027"
+    },
+    {
+      "id": "T1027.010",
+      "name": "Command Obfuscation",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1027/010",
+      "parent": "T1027"
+    },
+    {
+      "id": "T1036",
+      "name": "Masquerading",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1036"
+    },
+    {
+      "id": "T1036.004",
+      "name": "Masquerade Task or Service",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1036/004",
+      "parent": "T1036"
+    },
+    {
+      "id": "T1037",
+      "name": "Boot or Logon Initialization Scripts",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1037"
+    },
+    {
+      "id": "T1037.001",
+      "name": "Logon Script (Windows)",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1037/001",
+      "parent": "T1037"
+    },
+    {
+      "id": "T1046",
+      "name": "Network Service Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Containers",
+        "IaaS",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1046"
+    },
+    {
+      "id": "T1053",
+      "name": "Scheduled Task/Job",
+      "tactics": [
+        "execution",
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1053"
+    },
+    {
+      "id": "T1053.005",
+      "name": "Scheduled Task",
+      "tactics": [
+        "execution",
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1053/005",
+      "parent": "T1053"
+    },
+    {
+      "id": "T1059",
+      "name": "Command and Scripting Interpreter",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1059"
+    },
+    {
+      "id": "T1059.001",
+      "name": "PowerShell",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1059/001",
+      "parent": "T1059"
+    },
+    {
+      "id": "T1059.003",
+      "name": "Windows Command Shell",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1059/003",
+      "parent": "T1059"
+    },
+    {
+      "id": "T1059.005",
+      "name": "Visual Basic",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1059/005",
+      "parent": "T1059"
+    },
+    {
+      "id": "T1059.007",
+      "name": "JavaScript",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1059/007",
+      "parent": "T1059"
+    },
+    {
+      "id": "T1071",
+      "name": "Application Layer Protocol",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1071"
+    },
+    {
+      "id": "T1071.001",
+      "name": "Web Protocols",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1071/001",
+      "parent": "T1071"
+    },
+    {
+      "id": "T1071.004",
+      "name": "DNS",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1071/004",
+      "parent": "T1071"
+    },
+    {
+      "id": "T1078",
+      "name": "Valid Accounts",
+      "tactics": [
+        "initial-access",
+        "persistence",
+        "privilege-escalation",
+        "stealth"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1078"
+    },
+    {
+      "id": "T1078.002",
+      "name": "Domain Accounts",
+      "tactics": [
+        "initial-access",
+        "persistence",
+        "privilege-escalation",
+        "stealth"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1078/002",
+      "parent": "T1078"
+    },
+    {
+      "id": "T1078.003",
+      "name": "Local Accounts",
+      "tactics": [
+        "initial-access",
+        "persistence",
+        "privilege-escalation",
+        "stealth"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1078/003",
+      "parent": "T1078"
+    },
+    {
+      "id": "T1098",
+      "name": "Account Manipulation",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1098"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1105"
+    },
+    {
+      "id": "T1110",
+      "name": "Brute Force",
+      "tactics": [
+        "credential-access"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1110"
+    },
+    {
+      "id": "T1110.001",
+      "name": "Password Guessing",
+      "tactics": [
+        "credential-access"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1110/001",
+      "parent": "T1110"
+    },
+    {
+      "id": "T1110.003",
+      "name": "Password Spraying",
+      "tactics": [
+        "credential-access"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1110/003",
+      "parent": "T1110"
+    },
+    {
+      "id": "T1136",
+      "name": "Create Account",
+      "tactics": [
+        "persistence"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "IaaS",
+        "Identity Provider",
+        "Linux",
+        "Network Devices",
+        "Office Suite",
+        "SaaS",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1136"
+    },
+    {
+      "id": "T1136.001",
+      "name": "Local Account",
+      "tactics": [
+        "persistence"
+      ],
+      "platforms": [
+        "Containers",
+        "ESXi",
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1136/001",
+      "parent": "T1136"
+    },
+    {
+      "id": "T1136.002",
+      "name": "Domain Account",
+      "tactics": [
+        "persistence"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1136/002",
+      "parent": "T1136"
+    },
+    {
+      "id": "T1140",
+      "name": "Deobfuscate/Decode Files or Information",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1140"
+    },
+    {
+      "id": "T1204",
+      "name": "User Execution",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Containers",
+        "IaaS",
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1204"
+    },
+    {
+      "id": "T1204.002",
+      "name": "Malicious File",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1204/002",
+      "parent": "T1204"
+    },
+    {
+      "id": "T1218",
+      "name": "System Binary Proxy Execution",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1218"
+    },
+    {
+      "id": "T1218.005",
+      "name": "Mshta",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1218/005",
+      "parent": "T1218"
+    },
+    {
+      "id": "T1218.010",
+      "name": "Regsvr32",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1218/010",
+      "parent": "T1218"
+    },
+    {
+      "id": "T1218.011",
+      "name": "Rundll32",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1218/011",
+      "parent": "T1218"
+    },
+    {
+      "id": "T1543",
+      "name": "Create or Modify System Process",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Containers",
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1543"
+    },
+    {
+      "id": "T1543.003",
+      "name": "Windows Service",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1543/003",
+      "parent": "T1543"
+    },
+    {
+      "id": "T1547",
+      "name": "Boot or Logon Autostart Execution",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Linux",
+        "Network Devices",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1547"
+    },
+    {
+      "id": "T1547.001",
+      "name": "Registry Run Keys / Startup Folder",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1547/001",
+      "parent": "T1547"
+    },
+    {
+      "id": "T1547.004",
+      "name": "Winlogon Helper DLL",
+      "tactics": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1547/004",
+      "parent": "T1547"
+    },
+    {
+      "id": "T1564",
+      "name": "Hide Artifacts",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "ESXi",
+        "Linux",
+        "Office Suite",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1564"
+    },
+    {
+      "id": "T1564.003",
+      "name": "Hidden Window",
+      "tactics": [
+        "stealth"
+      ],
+      "platforms": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "url": "https://attack.mitre.org/techniques/T1564/003",
+      "parent": "T1564"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ Typical use:
         print(alert.first_seen, alert.rule_id, alert.summary)
 """
 
-from soc_engine.rules.base import CONFIDENCES, SEVERITIES, TACTICS, TECHNIQUES, Alert, Rule
+from soc_engine.rules.base import CONFIDENCES, SEVERITIES, TACTICS, Alert, Rule
 from soc_engine.rules.engine import ALL_RULES, run_rules
 
-__all__ = ["ALL_RULES", "CONFIDENCES", "SEVERITIES", "TACTICS", "TECHNIQUES", "Alert", "Rule", "run_rules"]
+__all__ = ["ALL_RULES", "CONFIDENCES", "SEVERITIES", "TACTICS", "Alert", "Rule", "run_rules"]

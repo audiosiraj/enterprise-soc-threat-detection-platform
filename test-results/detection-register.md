@@ -10,6 +10,8 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 - **Public datasets:** sbousseaden/EVTX-ATTACK-SAMPLES @ `4ceed2f` (GPL-3.0); OTRF/Security-Datasets @ `d9d40ef` (MIT). Files are listed in `soc_engine/datasets.py`.
 - **Scenario 6 (multi-stage attack)** is covered by these rules together:
   `tests/test_rules_engine.py::test_multi_stage_attack_every_stage_detected`. Phase 4 correlates the stages into one incident.
+- **MITRE ATT&CK:** each technique, the tactic its evidence shows, and why. The reasons are
+  reviewed in `soc_engine/mitre/mapper.py` and checked against the pinned ATT&CK v20.1 data.
 - **Base severity** and **base confidence** are each rule's starting points;
   `soc_engine.severity` (Phase 5) calculates the final severity and confidence.
 - **Wazuh and Sigma versions** of these detections (pending lab validation) are in
@@ -46,7 +48,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Security 4625 |
 | Condition | Count failed logons per host, account and source (IP address, else workstation name). Fire when the count reaches the threshold inside the window; a continuing attack stays one alert. The alert lists the failure reasons from SubStatus. |
 | Threshold | 5 or more failures within 5 min |
-| MITRE ATT&CK | T1110.001 Brute Force: Password Guessing |
+| MITRE ATT&CK | T1110.001 Brute Force: Password Guessing (Credential Access): Many failed logons (4625) for one account from one source in a short window: repeated guesses at that account's password. |
 | ATT&CK tactic (attack stage) | Credential Access |
 | Base severity | medium |
 | Base confidence (signal specificity) | medium |
@@ -67,7 +69,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Security 4625 |
 | Condition | Count the distinct accounts with failed logons per host and source. Fire when the number of accounts reaches the threshold inside the window: one or two guesses for many accounts avoids account lockout, which is how password spraying works. |
 | Threshold | 5 or more different accounts within 10 min |
-| MITRE ATT&CK | T1110.003 Brute Force: Password Spraying |
+| MITRE ATT&CK | T1110.003 Brute Force: Password Spraying (Credential Access): Failed logons (4625) for many different accounts from one source in a short window: a few passwords tried against many accounts. |
 | ATT&CK tactic (attack stage) | Credential Access |
 | Base severity | medium |
 | Base confidence (signal specificity) | medium |
@@ -88,7 +90,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Security 4625, Security 4624 |
 | Condition | A successful logon (4624) of an interactive, network, unlock, cleartext, RDP or cached type (2, 3, 7, 8, 10, 11) for the same host, account and source as at least the threshold number of failed logons in the window before it. Failures used by one alert are not reused, so a burst of follow-up logons gives one alert. The account is classed as local or domain from its domain name. |
 | Threshold | 5 or more failures within 10 min before the success |
-| MITRE ATT&CK | T1110.001 Brute Force: Password Guessing<br>T1078 Valid Accounts<br>T1078.002 Valid Accounts: Domain Accounts<br>T1078.003 Valid Accounts: Local Accounts |
+| MITRE ATT&CK | T1110.001 Brute Force: Password Guessing (Credential Access): The burst of failed logons (4625) for the account just before the success is password guessing.<br>T1078 Valid Accounts (Initial Access): A successful logon (4624) right after the guessing: the attacker may now be using a valid account. Local or domain could not be told. Holds only if the attacker made the logon: confirm the source.<br>T1078.002 Valid Accounts: Domain Accounts (Initial Access): A successful logon (4624) right after the guessing, by a domain account (its domain is not the computer's own name). Holds only if the attacker made the logon: confirm the source.<br>T1078.003 Valid Accounts: Local Accounts (Initial Access): A successful logon (4624) right after the guessing, by a local account (its domain is the computer's own name). Holds only if the attacker made the logon: confirm the source. |
 | ATT&CK tactic (attack stage) | Initial Access |
 | Base severity | high |
 | Base confidence (signal specificity) | medium |
@@ -109,7 +111,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 1, Security 4688 |
 | Condition | A PowerShell process (found by image name or Sysmon OriginalFileName) whose command line (a) uses -EncodedCommand in any accepted short form or dash character, decoded for the analyst; or (b) downloads content and runs it with Invoke-Expression, a download cradle, in plain or decoded text; or (c) combines -WindowStyle Hidden with -ExecutionPolicy Bypass or Unrestricted. A hidden window, a policy bypass, -NoProfile and a renamed PowerShell binary are added as context. Severity: high with a download cradle, otherwise medium. The Sysmon 1 and 4688 records of one process start give one alert. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1059.001 Command and Scripting Interpreter: PowerShell<br>T1027.010 Obfuscated Files or Information: Command Obfuscation<br>T1105 Ingress Tool Transfer<br>T1564.003 Hide Artifacts: Hidden Window |
+| MITRE ATT&CK | T1059.001 Command and Scripting Interpreter: PowerShell (Execution): The process is PowerShell (process creation) and its command line carries the suspicious options or code.<br>T1027.010 Obfuscated Files or Information: Command Obfuscation (Stealth): The command line uses -EncodedCommand: the real command is Base64-encoded, hidden from a quick read and from simple string matching.<br>T1105 Ingress Tool Transfer (Command and Control): The command line (or its decoded command) downloads content from the network and runs it as code (download + Invoke-Expression): a tool brought in from outside.<br>T1564.003 Hide Artifacts: Hidden Window (Stealth): The command line uses -WindowStyle Hidden, so no window is shown to the user. |
 | ATT&CK tactic (attack stage) | Execution |
 | Base severity | medium |
 | Base confidence (signal specificity) | medium |
@@ -130,7 +132,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | PowerShell 4104 |
 | Condition | The logged script text (ScriptBlockText) (a) downloads content and runs it with Invoke-Expression, or (b) decodes Base64 with FromBase64String and runs the result with Invoke-Expression. Script block logging records the code after PowerShell has decoded it, so encoding on the command line does not hide it. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1059.001 Command and Scripting Interpreter: PowerShell<br>T1105 Ingress Tool Transfer<br>T1140 Deobfuscate/Decode Files or Information |
+| MITRE ATT&CK | T1059.001 Command and Scripting Interpreter: PowerShell (Execution): PowerShell script block logging (4104) recorded the code as PowerShell ran it.<br>T1105 Ingress Tool Transfer (Command and Control): The script block downloads content from the network and runs it as code (download + Invoke-Expression).<br>T1140 Deobfuscate/Decode Files or Information (Stealth): The script block decodes Base64 (FromBase64String) and runs the result as code: the payload stayed hidden until run time. |
 | ATT&CK tactic (attack stage) | Execution |
 | Base severity | high |
 | Base confidence (signal specificity) | medium |
@@ -151,7 +153,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 1, Security 4688 |
 | Condition | The parent process is an Office application (Word, Excel, PowerPoint, Outlook, Access, Publisher, OneNote, Visio) and the child is PowerShell, cmd, wscript, cscript, mshta, rundll32 or regsvr32: the usual result of a malicious macro or document exploit. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1204.002 User Execution: Malicious File<br>T1059 Command and Scripting Interpreter<br>T1059.001 Command and Scripting Interpreter: PowerShell<br>T1059.003 Command and Scripting Interpreter: Windows Command Shell<br>T1059.005 Command and Scripting Interpreter: Visual Basic<br>T1059.007 Command and Scripting Interpreter: JavaScript<br>T1218.005 System Binary Proxy Execution: Mshta<br>T1218.010 System Binary Proxy Execution: Regsvr32<br>T1218.011 System Binary Proxy Execution: Rundll32 |
+| MITRE ATT&CK | T1204.002 User Execution: Malicious File (Execution): The parent process is an Office application: a user opened a document whose macro or exploit started the child process.<br>T1059 Command and Scripting Interpreter (Execution): The child process is wscript.exe or cscript.exe, and its command line does not show whether the script is VBScript or JScript.<br>T1059.001 Command and Scripting Interpreter: PowerShell (Execution): The child process is PowerShell, started by the Office application.<br>T1059.003 Command and Scripting Interpreter: Windows Command Shell (Execution): The child process is cmd.exe, the Windows command shell, started by the Office application.<br>T1059.005 Command and Scripting Interpreter: Visual Basic (Execution): The child process is wscript.exe or cscript.exe running a .vbs or .vbe file (VBScript).<br>T1059.007 Command and Scripting Interpreter: JavaScript (Execution): The child process is wscript.exe or cscript.exe running a .js or .jse file (JScript).<br>T1218.005 System Binary Proxy Execution: Mshta (Stealth): The child process is mshta.exe, a signed Windows program that runs HTML Application code, so the code runs under a trusted program.<br>T1218.010 System Binary Proxy Execution: Regsvr32 (Stealth): The child process is regsvr32.exe, a signed Windows program that can load and run code from a DLL or a scriptlet.<br>T1218.011 System Binary Proxy Execution: Rundll32 (Stealth): The child process is rundll32.exe, a signed Windows program that runs code from a DLL. |
 | ATT&CK tactic (attack stage) | Execution |
 | Base severity | high |
 | Base confidence (signal specificity) | high |
@@ -172,7 +174,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Security 4698 |
 | Condition | A new task whose definition (the TaskContent XML, parsed safely) shows at least one strong sign: an action that starts a shell or script interpreter; an action that uses a user-writable folder (AppData, Temp, Users\Public, ProgramData, Downloads); a hidden task; a task placed under \Microsoft\ by a user account, imitating a built-in task (adds T1036.004); or XML that cannot be parsed safely. Running as SYSTEM and the trigger types are added as context. Severity: high when the task runs as SYSTEM, otherwise medium. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1053.005 Scheduled Task/Job: Scheduled Task<br>T1036.004 Masquerading: Masquerade Task or Service |
+| MITRE ATT&CK | T1053.005 Scheduled Task/Job: Scheduled Task (Persistence): A scheduled task was created (4698) with a suspicious action: Windows runs it again on its trigger, so the attacker's code keeps running.<br>T1036.004 Masquerading: Masquerade Task or Service (Stealth): A user account created the task in the \Microsoft\ folder of Task Scheduler, imitating a built-in Windows task. |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | medium |
 | Base confidence (signal specificity) | medium |
@@ -193,7 +195,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 13 |
 | Condition | A registry value is set under Run, RunOnce, RunOnceEx or Policies\Explorer\Run (T1547.001), at Environment\UserInitMprLogonScript (T1037.001), or at Winlogon Userinit/Shell (T1547.004; resets to the Windows default are ignored). Severity: high when the value starts a shell, interpreter or script, or a program in a user-writable folder; low for Program Files or the Windows folder; otherwise medium. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder<br>T1037.001 Boot or Logon Initialization Scripts: Logon Script (Windows)<br>T1547.004 Boot or Logon Autostart Execution: Winlogon Helper DLL |
+| MITRE ATT&CK | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder (Persistence): A Run or RunOnce registry value was set (Sysmon 13): Windows starts the program at every logon.<br>T1037.001 Boot or Logon Initialization Scripts: Logon Script (Windows) (Persistence): The UserInitMprLogonScript value was set (Sysmon 13): Windows runs that logon script at every logon.<br>T1547.004 Boot or Logon Autostart Execution: Winlogon Helper DLL (Persistence): A Winlogon Userinit or Shell value was changed from its Windows default (Sysmon 13): Winlogon starts the program at every logon. |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | medium |
 | Base confidence (signal specificity) | low |
@@ -214,7 +216,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 11 |
 | Condition | A file is created in a per-user or all-users Start Menu\Programs\Startup folder (desktop.ini excluded): Windows starts everything there at logon. Severity: high for scripts and programs, medium for shortcuts and other files. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder |
+| MITRE ATT&CK | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder (Persistence): A file was created in a Startup folder (Sysmon 11): Windows runs it at every logon. |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | medium |
 | Base confidence (signal specificity) | low |
@@ -235,7 +237,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | System 7045, Security 4697 |
 | Condition | A newly installed service whose program (ImagePath or ServiceFileName) starts a shell or script interpreter, runs a script file, or lives in a user-writable folder. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1543.003 Create or Modify System Process: Windows Service |
+| MITRE ATT&CK | T1543.003 Create or Modify System Process: Windows Service (Persistence): A service was installed (System 7045 / Security 4697) with a suspicious program path: Windows starts it again, usually as SYSTEM. |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | high |
 | Base confidence (signal specificity) | medium |
@@ -256,7 +258,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 3 |
 | Condition | Group outgoing connections by host, program and destination IP and port. Fire when there are enough connections, the average gap between them lies in the allowed range and the gaps hardly vary (jitter = standard deviation / mean of the gaps): malware that 'calls home' on a timer looks like this, people browsing do not. Maps T1071.001 on web ports and T1071.004 on port 53; on other ports the protocol is unknown, so no technique is mapped. |
 | Threshold | 6 or more connections, average gap between 10 s and 60 min, jitter at most 20% |
-| MITRE ATT&CK | T1071.001 Application Layer Protocol: Web Protocols<br>T1071.004 Application Layer Protocol: DNS |
+| MITRE ATT&CK | T1071.001 Application Layer Protocol: Web Protocols (Command and Control): Connections at machine-like regular intervals to one destination on a web port (80, 443, 8080 or 8443). The protocol is inferred from the port, not inspected: confirm with proxy logs or a packet capture.<br>T1071.004 Application Layer Protocol: DNS (Command and Control): Connections at machine-like regular intervals to one destination on port 53. The protocol is inferred from the port, not inspected: confirm with DNS logs or a packet capture. |
 | ATT&CK tactic (attack stage) | Command and Control |
 | Base severity | medium |
 | Base confidence (signal specificity) | low |
@@ -277,7 +279,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 3, Sysmon 22 |
 | Condition | PowerShell, wscript, cscript, mshta, rundll32, regsvr32 or certutil opens an outgoing connection (loopback ignored) or looks up a DNS name. One alert per process, with all its connections and lookups as evidence. Severity: medium when any destination IP or DNS name is outside the organisation, low when all of them are internal. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1059 Command and Scripting Interpreter<br>T1059.001 Command and Scripting Interpreter: PowerShell<br>T1105 Ingress Tool Transfer<br>T1218.005 System Binary Proxy Execution: Mshta<br>T1218.010 System Binary Proxy Execution: Regsvr32<br>T1218.011 System Binary Proxy Execution: Rundll32 |
+| MITRE ATT&CK | T1059 Command and Scripting Interpreter (Execution): wscript.exe or cscript.exe made the connection or DNS lookup itself. The technique is running the script host; the traffic alone proves no protocol technique.<br>T1059.001 Command and Scripting Interpreter: PowerShell (Execution): PowerShell made the connection or DNS lookup itself. The technique is running PowerShell; the traffic alone proves no protocol technique.<br>T1105 Ingress Tool Transfer (Command and Control): certutil.exe made the connection itself: a well-known way to download files (certutil -urlcache).<br>T1218.005 System Binary Proxy Execution: Mshta (Stealth): mshta.exe made the connection itself: mshta can fetch and run remote HTML Application code.<br>T1218.010 System Binary Proxy Execution: Regsvr32 (Stealth): regsvr32.exe made the connection itself: regsvr32 can fetch and run a remote scriptlet.<br>T1218.011 System Binary Proxy Execution: Rundll32 (Stealth): rundll32.exe made the connection itself, which a DLL run through rundll32 does when it talks to the network. |
 | ATT&CK tactic (attack stage) | Command and Control |
 | Base severity | medium |
 | Base confidence (signal specificity) | low |
@@ -298,7 +300,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Sysmon 3 |
 | Condition | Group connections by host, source IP and destination IP, incoming or outgoing. Fire when the number of different destination ports reaches the threshold inside the window: this host scanned another one, or was scanned by it. |
 | Threshold | 15 or more different destination ports within 60 s |
-| MITRE ATT&CK | T1046 Network Service Discovery |
+| MITRE ATT&CK | T1046 Network Service Discovery (Discovery): One source connected to many different ports on one host in a short window: probing which network services are listening. |
 | ATT&CK tactic (attack stage) | Discovery |
 | Base severity | medium |
 | Base confidence (signal specificity) | medium |
@@ -319,7 +321,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Security 4728, 4732, 4756 |
 | Condition | A member is added to a privileged group, recognised by SID: Administrators, Account/Server/Backup/Print Operators, Remote Desktop Users, Hyper-V Administrators, Remote Management Users, or the domain groups Domain Admins (RID 512), Schema Admins (518), Enterprise Admins (519), Group Policy Creator Owners (520). Severity: high (medium for Print Operators, Remote Desktop and Remote Management Users); critical when the member is the Guest account, a service identity or a broad group such as Everyone. |
 | Threshold | None: one matching event is enough |
-| MITRE ATT&CK | T1098 Account Manipulation |
+| MITRE ATT&CK | T1098 Account Manipulation (Privilege Escalation): An account was added to a privileged group (4728 / 4732 / 4756) and gains that group's rights. |
 | ATT&CK tactic (attack stage) | Privilege Escalation |
 | Base severity | high |
 | Base confidence (signal specificity) | medium |
@@ -340,7 +342,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Event ID | Security 4720, then 4728, 4732 or 4756 |
 | Condition | An account is created (4720) and the same SID is added to a privileged group (as in PY-ACCT-001) within the window. Maps T1136.001 for a local account, T1136.002 for a domain account (told apart by the account's domain name), plus T1098. |
 | Threshold | group change within 60 min of the account's creation |
-| MITRE ATT&CK | T1136 Create Account<br>T1136.001 Create Account: Local Account<br>T1136.002 Create Account: Domain Account<br>T1098 Account Manipulation |
+| MITRE ATT&CK | T1136 Create Account (Persistence): A new account was created (4720); whether it is local or domain could not be told.<br>T1136.001 Create Account: Local Account (Persistence): A new local account was created (4720): its domain is the computer's own name.<br>T1136.002 Create Account: Domain Account (Persistence): A new domain account was created (4720): its domain is not the computer's own name.<br>T1098 Account Manipulation (Persistence): The new account was added to a privileged group soon after it was created: a ready-made admin account to come back with. |
 | ATT&CK tactic (attack stage) | Persistence |
 | Base severity | high |
 | Base confidence (signal specificity) | medium |

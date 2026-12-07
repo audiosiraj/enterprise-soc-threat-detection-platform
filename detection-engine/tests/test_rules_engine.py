@@ -21,7 +21,7 @@ from builders import (
     task_xml,
 )
 
-from soc_engine.rules import ALL_RULES, CONFIDENCES, SEVERITIES, TACTICS, TECHNIQUES, run_rules
+from soc_engine.rules import ALL_RULES, CONFIDENCES, SEVERITIES, TACTICS, run_rules
 
 TESTS_DIR = Path(__file__).parent
 REGISTER_FIELDS = (
@@ -29,32 +29,6 @@ REGISTER_FIELDS = (
     "tactic", "base_severity", "base_confidence", "expected_result", "false_positives", "limitations",
     "tests",
 )
-
-# The tactics of each technique the rules map, copied from MITRE ATT&CK v20.1 (Enterprise) on
-# 2026-12-07. Phase 6 replaces this table with the pinned ATT&CK data.
-TECHNIQUE_TACTICS = {
-    # dict.fromkeys(keys, value) gives every key the same value; ** unpacks it into this dict.
-    **dict.fromkeys(
-        ("T1027.010", "T1036.004", "T1140", "T1218.005", "T1218.010", "T1218.011", "T1564.003"),
-        {"Stealth"},
-    ),
-    **dict.fromkeys(
-        ("T1078", "T1078.002", "T1078.003"),
-        {"Stealth", "Persistence", "Privilege Escalation", "Initial Access"},
-    ),
-    "T1053.005": {"Execution", "Persistence", "Privilege Escalation"},
-    **dict.fromkeys(
-        ("T1547.001", "T1547.004", "T1037.001", "T1543.003", "T1098"),
-        {"Persistence", "Privilege Escalation"},
-    ),
-    **dict.fromkeys(("T1136", "T1136.001", "T1136.002"), {"Persistence"}),
-    "T1046": {"Discovery"},
-    **dict.fromkeys(("T1071.001", "T1071.004", "T1105"), {"Command and Control"}),
-    **dict.fromkeys(("T1110.001", "T1110.003"), {"Credential Access"}),
-    **dict.fromkeys(
-        ("T1059", "T1059.001", "T1059.003", "T1059.005", "T1059.007", "T1204.002"), {"Execution"}
-    ),
-}
 
 
 def test_rule_ids_are_unique_and_well_formed():
@@ -81,18 +55,10 @@ def test_every_listed_validation_test_exists():
             assert f"def {function}(" in source, f"{rule.rule_id}: {test} not found"
 
 
-def test_every_mapped_technique_has_a_name():
-    for rule in ALL_RULES:
-        for technique in rule.mitre:
-            assert technique in TECHNIQUES, f"{rule.rule_id}: {technique}"
-
-
-def test_every_rule_tactic_is_supported_by_one_of_its_techniques():
-    assert set(TECHNIQUE_TACTICS) == set(TECHNIQUES)  # the table covers every technique
+def test_every_rule_tactic_is_one_we_order_incidents_by():
+    # ATT&CK checks of every technique and tactic are in test_mitre.py (pinned ATT&CK data).
     for rule in ALL_RULES:
         assert rule.tactic in TACTICS, rule.rule_id
-        supported = set().union(*(TECHNIQUE_TACTICS[technique] for technique in rule.mitre))
-        assert rule.tactic in supported, f"{rule.rule_id}: {rule.tactic} not in {supported}"
 
 
 def test_make_alert_refuses_unmapped_technique_bad_severity_or_no_evidence():

@@ -13,8 +13,9 @@ from pathlib import Path
 from sigma.correlations import SigmaCorrelationRule
 
 from soc_engine.datasets import MANIFEST, SOURCES, WAZUH_RULESET
+from soc_engine.mitre.attack import load_catalogue
 from soc_engine.parser import parse_file
-from soc_engine.rules import ALL_RULES, TECHNIQUES
+from soc_engine.rules import ALL_RULES
 from soc_engine.rules.register import cell
 from soc_engine.rulesets.sigma import load_sigma_rules, python_counterpart, run_sigma
 from soc_engine.rulesets.wazuh import (
@@ -227,7 +228,7 @@ def render_register(custom: list[WazuhRule], collection, wazuh_results, sigma_re
         lines.append(
             f"| {rule.rule_id} | {cell(rule.description)} | {cell(_data_source(rule, by_id))} | "
             f"{cell(condition)} | {_threshold(rule)} | {rule.level} | "
-            f"{cell(', '.join(f'{t} {TECHNIQUES[t]}' for t in rule.mitre) or 'none (see rule comment)')} | "
+            f"{cell(', '.join(f'{t} {load_catalogue().technique(t).full_name}' for t in rule.mitre) or 'none (see rule comment)')} | "
             f"{rule.info[0].split(' |')[0]} {cell(python_names[rule.info[0].split(' |')[0]])} | "
             f"Pending lab validation; {modelled} | `tests/test_wazuh_rules.py` |"
         )

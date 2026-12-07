@@ -16,41 +16,8 @@ SEVERITIES = ("low", "medium", "high", "critical")
 # How specific a rule's signal is, lowest first: how likely one alert alone is malicious.
 CONFIDENCES = ("low", "medium", "high")
 
-# ATT&CK techniques the rules can map, with their official names. A test checks that every
-# technique a rule uses is listed here. Phase 6 replaces this with the full MITRE mapper.
-TECHNIQUES = {
-    "T1027.010": "Obfuscated Files or Information: Command Obfuscation",
-    "T1036.004": "Masquerading: Masquerade Task or Service",
-    "T1037.001": "Boot or Logon Initialization Scripts: Logon Script (Windows)",
-    "T1046": "Network Service Discovery",
-    "T1053.005": "Scheduled Task/Job: Scheduled Task",
-    "T1059": "Command and Scripting Interpreter",
-    "T1059.001": "Command and Scripting Interpreter: PowerShell",
-    "T1059.003": "Command and Scripting Interpreter: Windows Command Shell",
-    "T1059.005": "Command and Scripting Interpreter: Visual Basic",
-    "T1059.007": "Command and Scripting Interpreter: JavaScript",
-    "T1071.001": "Application Layer Protocol: Web Protocols",
-    "T1071.004": "Application Layer Protocol: DNS",
-    "T1078": "Valid Accounts",
-    "T1078.002": "Valid Accounts: Domain Accounts",
-    "T1078.003": "Valid Accounts: Local Accounts",
-    "T1098": "Account Manipulation",
-    "T1105": "Ingress Tool Transfer",
-    "T1110.001": "Brute Force: Password Guessing",
-    "T1110.003": "Brute Force: Password Spraying",
-    "T1136": "Create Account",
-    "T1136.001": "Create Account: Local Account",
-    "T1136.002": "Create Account: Domain Account",
-    "T1140": "Deobfuscate/Decode Files or Information",
-    "T1204.002": "User Execution: Malicious File",
-    "T1218.005": "System Binary Proxy Execution: Mshta",
-    "T1218.010": "System Binary Proxy Execution: Regsvr32",
-    "T1218.011": "System Binary Proxy Execution: Rundll32",
-    "T1543.003": "Create or Modify System Process: Windows Service",
-    "T1547.001": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
-    "T1547.004": "Boot or Logon Autostart Execution: Winlogon Helper DLL",
-    "T1564.003": "Hide Artifacts: Hidden Window",
-}
+# ATT&CK techniques are checked by soc_engine.mitre (Phase 6): each (rule, technique) pair has a
+# reviewed rationale there, and every technique must be current in the pinned ATT&CK data.
 
 # ATT&CK v20.1 tactics a rule can belong to: its stage in an attack. Listed in the order an
 # intrusion usually moves through them (scenario 6), which is NOT ATT&CK's matrix order:
