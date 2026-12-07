@@ -1,12 +1,19 @@
 # Project Plan — Enterprise SOC Platform with AI-Assisted Threat Detection, Threat Hunting and Automated Incident Response
 
-> **Status: software track in progress; lab track blocked.** A component is marked complete in
+> **Status: software track in progress; lab track later.** A component is marked complete in
 > the [roadmap status table](#8-project-roadmap) only after it has been built **and** its tests
 > pass. VM-dependent work is never marked done until it has run in the lab.
 >
-> Last updated: 2026-12-07 · Customised for the confirmed lab host (section 7).
-> **The lab track (Phases 11–19) is blocked until university IT approves Hyper-V and admin
-> access** (section 7.5), so the software-only phases come first (section 8).
+> Last updated: 2026-12-07.
+>
+> **Order of work (section 8):**
+>
+> 1. **Now: software track (Phases 1–12), on the university laptop.** Every software component is
+>    built and tested on public attack datasets. Wazuh and Sigma rules are written now and marked
+>    **"pending lab validation"**.
+> 2. **Later: lab track (Phases 13–21), on your personal laptop** (full admin rights; currently in
+>    repair). VMs, Wazuh, Sysmon and attack simulations, then everything is re-tested on your own
+>    lab logs.
 
 ## Contents
 
@@ -31,7 +38,8 @@
 ## 1. Executive summary
 
 This project builds a **mini Security Operations Centre (SOC)** inside a virtual lab on a single
-laptop. A small simulated organisation (a Windows 11 workstation, with an optional Ubuntu
+laptop (the lab track). Its detection software is built first, and tested on public attack
+datasets (the software track). A small simulated organisation (a Windows 11 workstation, with an optional Ubuntu
 server endpoint) produces security telemetry. A Wazuh SIEM collects that telemetry, and a set
 of custom-built tools detects, correlates, enriches, scores, investigates and responds to
 suspicious activity.
@@ -50,6 +58,7 @@ report:
 | Respond | Response playbooks with dry-run mode, human approval, audit logging and rollback |
 | Assist | An optional, guard-railed AI assistant that summarises and drafts but never decides or acts |
 | Report | Structured incident reports, a detection register with test evidence and a GitHub portfolio |
+| Visualise | A read-only Streamlit SOC dashboard over the engine's results, plus the Wazuh dashboard in the lab |
 
 The guiding principle: **every claim is backed by a test.** Each detection is documented with an
 expected result, an actual result and validation evidence. That makes the project defensible in
@@ -99,14 +108,18 @@ screenshotted. This project instead aims to show evidence of what an L1 analyst 
 
 ### 3.1 Logical architecture
 
-Final PNG versions of these diagrams will go in [`architecture/`](../architecture/) in Phase 20.
+Final PNG versions of these diagrams will go in [`architecture/`](../architecture/) in Phase 22.
+
+This is the **lab track** design (Phases 13–21) on your personal laptop. During the software
+track, the Python analysis layer and the Streamlit dashboard run on the university laptop
+against public datasets, with no VMs.
 
 ```mermaid
 flowchart TB
-    subgraph HOST["Host laptop: Dell Pro 14 · Windows 11 Pro · Hyper-V (pending IT approval)"]
+    subgraph HOST["Lab host: personal laptop (full admin rights) · hypervisor chosen in Phase 13"]
         ANALYST["Analyst workstation<br/>browser · VS Code"]
-        LLM["Local LLM runtime<br/>(optional, Phase 9; never alongside the VMs)"]
-        subgraph LAB["Hyper-V Internal switch 'SOC-Lab' · 10.10.10.0/24 · never bridged"]
+        LLM["Local LLM runtime<br/>(optional, Phase 10; only if RAM allows)"]
+        subgraph LAB["Isolated internal network 'SOC-Lab' · 10.10.10.0/24 · never bridged"]
             subgraph EP["Simulated organisation"]
                 WIN["WIN11 endpoint VM<br/>Security · System · Sysmon · PowerShell logs<br/>Wazuh agent · Wireshark"]
                 UBE["Ubuntu endpoint VM<br/>(stretch goal, not in core scope)"]
@@ -117,9 +130,10 @@ flowchart TB
                 IDX[("Wazuh indexer")]
                 DSH["Wazuh dashboard"]
                 PY["Python analysis layer<br/>parser · detection · correlation · severity<br/>MITRE · threat intel · IR · reports"]
+                ST["Streamlit SOC dashboard<br/>(read-only)"]
             end
         end
-        DSW{{"Hyper-V Default Switch (NAT)"}}
+        DSW{{"Hypervisor NAT network<br/>(installs and updates only)"}}
     end
     INET(["Internet<br/>updates · threat intel APIs"])
 
@@ -133,6 +147,8 @@ flowchart TB
     PY -- "incidents.json (read back into Wazuh)" --> MGR
     ANALYST -- "443/TCP HTTPS" --> DSH
     ANALYST -- "22/TCP SSH" --> SOC
+    PY -- "alerts · incidents (JSON)" --> ST
+    ANALYST -- "8501/TCP (Streamlit, host only)" --> ST
     PY -. "redacted incident JSON only" .-> LLM
     SOC -. "2nd NIC: installs/updates only" .-> DSW
     WIN -. "2nd NIC: disconnected during simulations" .-> DSW
@@ -141,30 +157,36 @@ flowchart TB
 
 ### 3.2 Network topology and addressing
 
-Designed for the confirmed lab host (section 7). It will be built in Phase 11, after IT approval.
+Built in Phase 13 on your personal laptop. The hypervisor and the final VM sizes are confirmed
+then, once the laptop's specifications are known (section 7.1). The design works with Hyper-V,
+VMware Workstation or VirtualBox; only the names of the network types differ.
 
-| Network | Hyper-V switch type | Addressing | Purpose |
+| Network | Type | Addressing | Purpose |
 |---|---|---|---|
-| `SOC-Lab` | Internal (VMs + host; no physical adapter) | 10.10.10.0/24, static IPs | All lab traffic: agent → manager, analyst → dashboard, simulations |
-| `Default Switch` | Built-in NAT switch, created automatically by Hyper-V | DHCP (changes when the host reboots) | Internet for installs and updates only, through a second VM network adapter that is disconnected during simulations |
+| `SOC-Lab` | Internal / host-only network (VMs + host; no physical adapter) | 10.10.10.0/24, static IPs | All lab traffic: agent → manager, analyst → dashboards, simulations |
+| NAT | The hypervisor's NAT network | DHCP | Internet for installs and updates only, through a second VM network adapter that is disconnected during simulations |
 
-| Host | Role | Lab IP | vCPU | RAM | Disk (dynamic VHDX) | Powered on |
+VM sizes below are **provisional**. They are the smallest that work on a 16 GB host and will be
+raised in Phase 13 if the personal laptop has more RAM. For example, `soc-server` would get
+Wazuh's documented 8 GiB.
+
+| Host | Role | Lab IP | vCPU | RAM | Disk (dynamic) | Powered on |
 |---|---|---|---|---|---|---|
-| Host laptop | Analyst workstation, hypervisor | 10.10.10.1 | — | — | — | Always |
+| Lab host (personal laptop) | Analyst workstation, hypervisor | 10.10.10.1 | — | — | — | Always |
 | `soc-server` | Ubuntu 24.04: Wazuh all-in-one + Python analysis layer | 10.10.10.10 | 4 | 6 GB fixed | 80 GB | Every lab session |
 | `win11-ep01` | Windows 11 workstation | 10.10.10.20 | 2 | 4 GB at start-up, dynamic 2–4 GB | 64 GB | Every lab session |
-| `attacker` | Linux VM for network-based simulations (optional; decided in Phase 16) | 10.10.10.50 | 1 | 1 GB | 20 GB | Only during simulations |
+| `attacker` | Linux VM for network-based simulations (optional; decided in Phase 18) | 10.10.10.50 | 1 | 1 GB | 20 GB | Only during simulations |
 | `ubuntu-ep01` | Linux endpoint (stretch goal) | 10.10.10.30 | 1 | 2 GB | 20 GB | Only while the Windows VM is off |
 
-Dynamic memory and the exact start-up values are validated in Phase 11.
+Dynamic memory and the exact start-up values are validated in Phase 13.
 
 ### 3.3 Security boundaries
 
 | Boundary | Control | Why it matters |
 |---|---|---|
-| Lab ↔ university network | **No bridged adapters.** The `SOC-Lab` Internal switch has no physical network adapter. | Attack simulations must never reach real networks, and the lab must not violate the university's acceptable-use policy. |
-| Lab ↔ Internet | Internet only through a second VM network adapter on Hyper-V's NAT `Default Switch`, connected for installs and updates and **disconnected during attack simulations**. | Prevents accidental real-world traffic; mirrors an enterprise egress control. |
-| Host ↔ SOC server | Dashboard (443) and SSH (22) reachable from the host only (Ubuntu `ufw`). | Management interfaces should not be reachable from endpoints. A compromised workstation should not be able to reach the SIEM admin plane. |
+| Lab ↔ physical networks (home, university) | **No bridged adapters.** The `SOC-Lab` network has no physical network adapter. | Attack simulations must never reach real networks or other people's devices. |
+| Lab ↔ Internet | Internet only through a second VM network adapter on the hypervisor's NAT network, connected for installs and updates and **disconnected during attack simulations**. | Prevents accidental real-world traffic; mirrors an enterprise egress control. |
+| Host ↔ SOC server | Dashboards (443 for Wazuh, 8501 for Streamlit) and SSH (22) reachable from the host only (Ubuntu `ufw`). | Management interfaces should not be reachable from endpoints. A compromised workstation should not be able to reach the SIEM admin plane. |
 | Endpoints ↔ SOC server | Endpoints may reach only 1514/1515 on the manager. | Least privilege: agents need only the event and enrolment ports. |
 | Indexer | 9200 bound locally in the all-in-one deployment. | The data store should not be exposed to the lab network. |
 | Analysis layer ↔ AI | Only redacted, structured incident data goes to a **local** model. External APIs only with explicit authorisation. | Logs contain usernames, hostnames and IPs. Logs are also untrusted input (prompt injection). |
@@ -179,10 +201,11 @@ Dynamic memory and the exact start-up values are validated in Phase 11.
 | 55000 | TCP/HTTPS | Dashboard/analyst → Manager | Wazuh server REST API |
 | 9200 | TCP/HTTPS | Manager (Filebeat), Dashboard → Indexer | Indexing and searching data |
 | 443 | TCP/HTTPS | Analyst browser → Dashboard | Web UI |
+| 8501 | TCP/HTTP | Analyst browser → Streamlit dashboard | Streamlit's default port. Software track: `localhost` only. Lab: host only, via `ufw`. |
 | 22 | TCP/SSH | Host → SOC server | Administration, VS Code Remote-SSH |
 
 Exact port behaviour will be verified against the installed Wazuh version's official
-documentation in Phase 12.
+documentation in Phase 14.
 
 ---
 
@@ -271,7 +294,7 @@ uses it** and **what an interviewer might ask**.
   to `Microsoft-Windows-Sysmon/Operational`.
 - **2026 change:** Windows 11 now includes Sysmon as a **built-in optional feature** (disabled by
   default). Microsoft states that built-in Sysmon and standalone Sysinternals Sysmon **cannot
-  coexist**. We choose one in Phase 13 after checking the endpoint's build. Either way, Sysmon needs
+  coexist**. We choose one in Phase 15 after checking the endpoint's build. Either way, Sysmon needs
   a **configuration file**: we start from a reputable community baseline and tune it.
 - **Event IDs we will rely on most:**
 
@@ -326,12 +349,15 @@ uses it** and **what an interviewer might ask**.
 - **What it is not:** A production streaming SIEM. It processes batches or tails files, and it is
   sized for one lab, not 10,000 endpoints.
 - **Build approach:**
-  - The engine is built module by module in the software track (Phases 1–10), tested with pytest
+  - The engine is built module by module in the software track (Phases 1–12), tested with pytest
     against public datasets. It is then re-validated on our own lab telemetry in the lab track.
   - Code lives in the `soc_engine` package inside `detection-engine/` (Python module names can't
     contain hyphens), with one sub-package per module.
-  - Development happens on the host in a project virtual environment (`.venv`), so no VM is
-    needed until the lab track.
+  - The software track is developed on the university laptop in a project virtual environment
+    (`.venv`), with no VMs.
+  - The code must also run on **Python 3.12**, the version Ubuntu 24.04 ships for `soc-server`,
+    so no features newer than 3.12 are used. This is checked properly only in the lab track,
+    because 3.12 is not installed on the university laptop.
 
 ### 4.10 Threat intelligence module
 
@@ -347,6 +373,10 @@ uses it** and **what an interviewer might ask**.
   - a local IOC CSV
   - Wazuh **CDB lists**, so Wazuh can match IOCs itself
   - lookup caching
+- **Build order:** Phase 7 (software track) builds the offline path first, and its tests never
+  need the network. Online lookups are optional. Their API keys live in a git-ignored `.env`
+  file, and no log data is sent to a provider without your authorisation. Wazuh CDB lists come in
+  the lab track.
 - **Honest note:** In an isolated lab, most indicators will be private lab IPs with no reputation
   data. We will plant **known test indicators** in the offline feed to prove the enrichment path
   works. Even *querying* an indicator on a public service reveals interest in it; real SOCs
@@ -376,9 +406,9 @@ uses it** and **what an interviewer might ask**.
   - add a Windows Firewall block rule for a lab IP
   - stop a process
 
-  Phase 10 builds the playbooks and a dry-run executor on the host. Real actions come later, in
-  Phase 18 in the lab, via Wazuh active response or a remote management channel; the channel is
-  decided then.
+  Phase 11 (software track) builds the playbooks and a dry-run executor that cannot change
+  anything. Real actions come later, in Phase 20 in the lab, via Wazuh active response or a
+  remote management channel; the channel is decided then.
 - **Real SOC:** L1 analysts usually *recommend* containment, and L2 or the IR team *approves and
   executes* it. The approval gate models that separation of duties.
 
@@ -408,32 +438,46 @@ uses it** and **what an interviewer might ask**.
   | Input is a trusted user | Input contains attacker-controlled text (untrusted) |
   | May take actions via plugins | No execution rights; humans approve all actions |
 
-- **Honest note:** The lab host has 16 GB RAM and integrated graphics only (section 7), so a
-  local model cannot run alongside the VMs. Phase 9 (software track) works as follows:
+- **Honest note:** Phase 10 is built on the university laptop. It has 16 GB RAM and integrated
+  graphics only, and new software there needs your approval. Phase 10 therefore works as follows:
   - **Always built:** a **mocked LLM backend** for tests. It is a clearly labelled test double,
     so the guardrails can be tested without any model; it never pretends to be real AI output.
   - **Then one of:**
-    - a small local model on the host CPU, working from exported incident JSON
+    - a small local model working from exported incident JSON. It runs on the personal laptop if
+      its specs allow; installing a model runtime on the university laptop needs your approval
+      first.
     - an external API using public or synthetic data, **only with your explicit authorisation**
     - scoping the phase down
 
 ### 4.14 SOC dashboard
 
-- **Approach:** The Wazuh dashboard already provides most of the required views. Because Python
-  engine incidents are fed back into Wazuh, one dashboard shows both data sets ("single pane of
-  glass"). A separate custom UI is built only if a required view cannot be produced in Wazuh;
-  that decision is made in Phase 18.
+- **Approach:** Two dashboards, each for what it does best.
+  - **Streamlit SOC dashboard (Phase 12, software track).** A small Python web app over the
+    engine's own outputs (normalised events, alerts, incidents, scores, ATT&CK mappings). It
+    works now, on public-dataset results, without any VM.
+  - **Wazuh dashboard (lab track).** Agent health and Wazuh's own alerts. Engine incidents are
+    also fed back into Wazuh (Phase 20), so Wazuh can show both data sets.
+- **Honest value statement:** Wazuh already has a dashboard. Streamlit adds:
+  - views of what only the engine knows: correlated incident timelines, and the factors behind
+    each severity and confidence score
+  - a demo that runs on a laptop without the lab, useful in interviews
+  - practice building an analyst tool in Python
+- **Controls:**
+  - It is **read-only**: no response actions can be started from it.
+  - It binds to `localhost` in the software track; in the lab it is reachable from the host only.
+  - Event fields are shown as text, never rendered as HTML, because log content is
+    attacker-controlled.
 
-  | Spec requirement | Planned source |
-  |---|---|
-  | Total security events | Wazuh archives index |
-  | Total alerts; Critical/High/Medium/Low | Wazuh alerts + engine incidents (severity mapping defined in Phase 5) |
-  | Endpoint health | Wazuh agent status |
-  | Authentication failures | Event 4625 / Linux auth visualisation |
-  | Suspicious processes | Custom rule alerts (Sysmon 1, 4104) |
-  | Network alerts | Sysmon 3/22 rules + engine network detectors |
-  | Incident status, investigation history | Engine incident records |
-  | MITRE ATT&CK techniques | Wazuh MITRE view + Navigator layer |
+  | Spec requirement | Streamlit (software track, public datasets) | Wazuh (lab track) |
+  |---|---|---|
+  | Total security events | Count of normalised events | Archives index |
+  | Total alerts; Critical/High/Medium/Low | Engine alerts and incidents (bands from Phase 5) | Wazuh alerts by rule level, plus engine incidents |
+  | Endpoint health | — (no live agents in datasets) | Agent status |
+  | Authentication failures | 4625 events by account, source and SubStatus | 4625 visualisation |
+  | Suspicious processes | Process alerts (Sysmon 1, 4688, 4104) | Custom rule alerts |
+  | Network alerts | Sysmon 3/22 detections | Custom rule alerts |
+  | Incident status, investigation history | Engine incident records and timelines | Engine incidents fed back |
+  | MITRE ATT&CK techniques | Mapped techniques with evidence | Wazuh MITRE view + Navigator layer |
 
 ---
 
@@ -441,17 +485,18 @@ uses it** and **what an interviewer might ask**.
 
 | Layer | Choice | Version policy | Why this choice | Alternatives considered |
 |---|---|---|---|---|
-| Hypervisor | **Hyper-V** (built into Windows 11 Pro; needs IT approval) | Windows feature | The host already runs the Windows hypervisor for VBS/Memory Integrity, so VirtualBox or VMware would run in a slower compatibility mode on top of it. Hyper-V Generation 2 VMs provide the virtual TPM and Secure Boot that Windows 11 needs, with no third-party software for IT to approve. | VMware Workstation Pro (fallback if IT prefers it), VirtualBox (slowest while VBS is on) |
-| SIEM | **Wazuh 4.14.x (latest stable)** | Pin the exact version in Phase 12 | Free, open source, agent + SIEM + XDR in one, built-in ATT&CK mapping, widely used by SMBs and MSSPs. Concepts transfer to Splunk and Sentinel. | Wazuh 5.0 (still a **release candidate**: not for this project unless it reaches stable first), Security Onion (heavier), Elastic (licensing and resource cost) |
+| Hypervisor | **Decided in Phase 13** for the personal laptop | Current stable release | Chosen from the laptop's Windows edition, RAM and security settings. Hyper-V needs Windows Pro, Enterprise or Education. If the Windows hypervisor is already running (VBS/Memory Integrity), VMware and VirtualBox run on top of it in a slower compatibility mode. Windows 11 VMs need a virtual TPM and Secure Boot, which all three can provide. | Hyper-V, VMware Workstation Pro, VirtualBox |
+| SIEM | **Wazuh 4.14.x (latest stable)** | Pin the exact version in Phase 14 | Free, open source, agent + SIEM + XDR in one, built-in ATT&CK mapping, widely used by SMBs and MSSPs. Concepts transfer to Splunk and Sentinel. | Wazuh 5.0 (still a **release candidate**: not for this project unless it reaches stable first), Security Onion (heavier), Elastic (licensing and resource cost) |
 | SOC server OS | **Ubuntu 24.04 LTS Server** | LTS, supported by the Wazuh quickstart | Long-term support; well documented | Ubuntu 26.04 (Wazuh 4.14 support unconfirmed) |
-| Endpoint OS | **Windows 11 Enterprise 25H2, 90-day evaluation** (licensed for test environments) | Install once IT approves; checkpoint immediately | Matches typical UK corporate workstations | Windows 10 (end of support) |
+| Endpoint OS | **Windows 11 Enterprise 25H2, 90-day evaluation** (licensed for test environments) | Install in Phase 13; snapshot immediately | Matches typical UK corporate workstations | Windows 10 (end of support) |
 | Endpoint telemetry | Windows Security log + Advanced Audit Policy, **Sysmon** (built-in or standalone), PowerShell 4103/4104 | Sysmon config versioned in Git | These are the core evidence sources for L1 Windows investigations | — |
-| Network analysis | **Wireshark / tshark** inside the Windows VM, tcpdump on Linux VMs, Sysmon 3 and 22 | Current stable | Manual packet analysis plus endpoint-side network telemetry. No packet-capture driver is installed on the managed host. | Suricata/Zeek as an optional stretch (see note) |
-| Detection | Wazuh XML rules, **Sigma**, Python 3.12+ | Rules versioned and tested | Sigma is the industry's vendor-neutral rule format; Python provides independent logic | — |
-| Python libraries | stdlib first; `pytest`, `PyYAML`, `requests`, `Jinja2`; `python-evtx` if needed | `requirements.txt` with pinned versions | Few dependencies, each justified when introduced | Heavy frameworks (unnecessary) |
+| Network analysis | **Wireshark / tshark** inside the Windows VM, tcpdump on Linux VMs, Sysmon 3 and 22 | Current stable | Manual packet analysis plus endpoint-side network telemetry. Wireshark runs inside the Windows VM only, never on a host laptop. | Suricata/Zeek as an optional stretch (see note) |
+| Detection | Wazuh XML rules, **Sigma**, Python 3.12+ (developed on 3.14) | Rules versioned and tested; Wazuh and Sigma rules marked **"pending lab validation"** until Phase 17 | Sigma is the industry's vendor-neutral rule format; Python provides independent logic | — |
+| Python libraries | stdlib first; `pytest`, `python-evtx` (Phase 1); later `PyYAML`, `Jinja2`, `streamlit`; `requests` only if online threat-intel lookups are added | `requirements.txt` with pinned versions | Few dependencies, each justified when introduced | Heavy frameworks (unnecessary) |
+| Dashboard | **Streamlit** over the engine's outputs (Phase 12) + Wazuh dashboard (lab) | Pinned in `requirements.txt` | Pure Python, so no web front-end skills are needed; runs locally with no server set-up. Section 4.14 explains what it adds over Wazuh. | Grafana (needs a data source and server), Flask + JavaScript (much more code), Wazuh dashboard only (cannot show the engine's scoring explanations well) |
 | Attack simulation | **Atomic Red Team** (`Invoke-AtomicRedTeam`), safe native PowerShell scripts | Pin the atomics commit used | Small, documented tests mapped to ATT&CK; industry standard | Caldera (heavier; not needed) |
 | Threat intel | MITRE ATT&CK STIX data, AbuseIPDB, VirusTotal, OTX, abuse.ch; offline feeds + Wazuh CDB lists | ATT&CK version pinned | Free and widely used; offline path required | Commercial TI (not free) |
-| AI (optional) | Mocked backend for tests; local LLM runtime with a small open-weight model; external API only with authorisation | Decided in Phase 9 | Keeps logs on the machine | — |
+| AI (optional) | Mocked backend for tests; local LLM runtime with a small open-weight model; external API only with authorisation | Decided in Phase 10 | Keeps logs on the machine | — |
 | Automation | Python, PowerShell, Bash, Wazuh REST API and active response | — | Skills named in L1 job descriptions | — |
 | Version control | Git + GitHub | — | Portfolio and change history | — |
 | Diagrams/docs | Markdown + Mermaid (exported to PNG) | — | Diffable, renders on GitHub | draw.io (optional) |
@@ -534,104 +579,130 @@ sequenceDiagram
 
 ## 7. Hardware and software requirements
 
-### 7.1 Lab host (confirmed 2026-12-07)
+The project uses two machines, one per track.
+
+### 7.1 Machines
+
+**Development machine (now): university laptop.** Used for the software track (Phases 1–12):
+Python code, tests on public datasets and the Streamlit dashboard. No VMs, security tools or
+attack simulations run on it.
 
 | Item | Value | Implication |
 |---|---|---|
-| Device | Dell Pro 14, **university-managed** | IT approval needed for Hyper-V and lab activity (7.5) |
-| OS | Windows 11 Pro 25H2 (build 26200) | Hyper-V is available in the Pro edition |
-| CPU | Intel Core i5-1335U: 10 cores (2 performance + 8 efficiency), 12 threads | Enough for 2–3 small VMs. A low-power laptop chip, so installs and indexing will be slower. |
-| RAM | 16 GB (15.7 GB usable) | **The main constraint.** All sizing is fitted to it. |
-| Storage | 512 GB NVMe SSD, ~405 GB free | Plenty, including checkpoints |
+| Device | Dell Pro 14, **university-managed** | University policy applies (section 7.5) |
+| OS | Windows 11 Pro 25H2 (build 26200) | — |
+| CPU | Intel Core i5-1335U: 10 cores (2 performance + 8 efficiency), 12 threads | Plenty for Python development and tests |
+| RAM | 16 GB (15.7 GB usable) | Enough for the software track; a local LLM would be tight |
+| Storage | 512 GB NVMe SSD, ~405 GB free | Plenty |
 | GPU | Intel UHD (integrated) | No GPU acceleration for a local LLM |
-| Virtualisation | Enabled; the Windows hypervisor already runs (VBS with Memory Integrity) | Favours Hyper-V (section 5) |
-| Admin rights | Standard user, not a local administrator | Cannot install or enable a hypervisor without IT |
+| Admin rights | Standard user, not a local administrator | Python is installed per-user; project packages go in `.venv` |
 
-### 7.2 Resource allocation
+**Lab host (later): your personal laptop.** Used for the lab track (Phases 13–21). You have full
+admin rights on it. As of 2026-12-07 it is **in repair** and expected back within a few days.
 
-VM sizes are in [section 3.2](#32-network-topology-and-addressing). Two points to note:
-
-- **Wazuh below its documented minimum.** Wazuh's quickstart sizes an all-in-one deployment for
-  1–25 agents at **4 vCPU, 8 GiB RAM, 50 GB disk**. This lab gives it **6 GB**, with the
-  indexer's memory (JVM heap) reduced to fit. That generally works for one or two agents, but it is
-  **below the official minimum**. Any instability is treated as a known limitation, not a mystery.
-  Phase 12 will review which optional Wazuh modules and how much retention the VM can afford.
-- **Only two VMs at once.** The core lab is `soc-server` plus `win11-ep01`. The attacker VM runs
-  only during network-based simulations, and the Ubuntu endpoint is a stretch goal.
-
-### 7.3 RAM budget and session routine
-
-Measured on 2026-12-07: only **3.2 GB available** with everyday apps open. Chrome (34 processes)
-used about 4.7 GB and VS Code about 2.2 GB.
-
-| Consumer during a lab session | Approx. GB |
+| Item | Value |
 |---|---|
-| Windows host baseline (OS, security services, VBS) | 4–5 |
-| One browser window for the Wazuh dashboard | 0.5–1 |
-| `soc-server` | 6 |
-| `win11-ep01` | 2–4 (dynamic) |
-| **Total** | **12.5–16**, against 15.7 usable |
+| Admin rights | Full (your own device) |
+| CPU, RAM, storage | To be confirmed in Phase 13 |
+| Windows edition | To be confirmed (Hyper-V needs Pro, Enterprise or Education) |
+| Virtualisation | To be confirmed: is it enabled in firmware, and is VBS/Memory Integrity on? |
 
-**Routine for every lab session:**
+These facts decide the hypervisor (section 5) and the final VM sizes (section 3.2).
+
+### 7.2 Resource allocation (lab track)
+
+VM sizes are in [section 3.2](#32-network-topology-and-addressing). They stay provisional until
+the personal laptop's RAM is known. Two points to note:
+
+- **Wazuh's documented minimum.** Wazuh's quickstart sizes an all-in-one deployment for 1–25
+  agents at **4 vCPU, 8 GiB RAM, 50 GB disk**.
+  - On a 16 GB host the lab could give it only **6 GB**, with the indexer's memory (JVM heap)
+    reduced to fit. That generally works for one or two agents, but it is **below the official
+    minimum**.
+  - With more RAM, `soc-server` gets the full 8 GiB.
+  - Phase 14 reviews which optional Wazuh modules, and how much data retention, the VM can afford.
+- **VMs running at once.** The core lab is `soc-server` plus `win11-ep01`. The attacker VM runs
+  only during network-based simulations, and the Ubuntu endpoint is a stretch goal. A host with
+  more RAM may run three VMs at once.
+
+### 7.3 RAM check and session routine (lab track)
+
+On the university laptop, everyday apps left only 3.2 GB of RAM free (measured 2026-12-07:
+Chrome used about 4.7 GB and VS Code about 2.2 GB). Expect a similar pattern on any laptop, so
+every lab session starts with the same routine:
 
 1. Close Chrome and other heavy apps.
-2. Check that available RAM is at least about 10.5 GB.
+2. Check that enough RAM is free for the VMs you are about to start. The threshold is set in
+   Phase 13 from measurements on the personal laptop.
 3. Start `soc-server` and wait for Wazuh to report healthy.
 4. Start `win11-ep01`.
 
-While the VMs run, use the browser and a terminal. Use VS Code when the VMs are off. Phase 11
-includes a small script that checks available RAM before starting the VMs.
+Phase 13 includes a small script that checks available RAM before starting the VMs.
 
 ### 7.4 Software (all free)
 
 | Software | Where it runs | Status |
 |---|---|---|
-| Hyper-V | Host (Windows feature) | Needs IT |
-| Ubuntu Server 24.04.x LTS ISO | `soc-server` (and optional Linux VMs) | Download any time; used in Phase 11 |
-| Windows 11 Enterprise 25H2 evaluation ISO | `win11-ep01` | Download any time; used in Phase 11 |
-| Wazuh 4.14.x | `soc-server` (agent on endpoints) | Phase 12 |
-| Sysmon + configuration baseline | `win11-ep01` | Phase 13 |
-| Wireshark | Inside `win11-ep01` (no capture driver on the managed host) | Phase 17 |
-| Python 3.14 | Host (per-user) with a project `.venv` for the software track; `soc-server` in the lab track | **Installed 2026-12-07** (3.14.10, per-user via winget, with your approval) |
-| Public datasets (EVTX-ATTACK-SAMPLES, OTRF Security-Datasets) | Host, in `detection-engine/datasets/` (git-ignored) | Downloaded per phase, pinned to a commit, SHA-256 verified |
-| Atomic Red Team | Inside `win11-ep01` only | Phase 16 onwards |
-| Git, VS Code, OpenSSH client | Host | Git and VS Code installed; OpenSSH to be confirmed |
-| Local LLM runtime (optional) | Decided in Phase 9 | — |
+| Python 3.14 | University laptop (per-user) with a project `.venv`; `soc-server` uses Ubuntu's Python 3.12 in the lab track | **Installed 2026-12-07** on the university laptop (3.14.10, per-user via winget, with your approval) |
+| Python packages (`pytest`, `python-evtx`; later `streamlit` and others) | `.venv` on the university laptop | Installed per phase, pinned in `requirements*.txt` |
+| Public datasets (EVTX-ATTACK-SAMPLES, OTRF Security-Datasets) | University laptop, in `detection-engine/datasets/` (git-ignored) | Downloaded per phase, pinned to a commit, SHA-256 verified |
+| Git, VS Code | Both laptops | Installed on the university laptop; personal laptop in Phase 13 |
+| Hypervisor (Hyper-V, VMware Workstation Pro or VirtualBox) | Personal laptop | Phase 13 |
+| Ubuntu Server 24.04.x LTS ISO | `soc-server` (and optional Linux VMs) | Phase 13 |
+| Windows 11 Enterprise 25H2 evaluation ISO | `win11-ep01` | Phase 13 |
+| Wazuh 4.14.x | `soc-server` (agent on endpoints) | Phase 14 |
+| Sysmon + configuration baseline | `win11-ep01` | Phase 15 |
+| Atomic Red Team | Inside `win11-ep01` only | Phase 18 onwards |
+| Wireshark | Inside `win11-ep01` only | Phase 19 |
+| Local LLM runtime (optional) | Decided in Phase 10 | — |
 
 All ISOs and installers are downloaded from official sources and **checksum-verified**.
 
-### 7.5 Device and network policy (confirmed: university-managed)
+### 7.5 Device and network policy
 
-- **Approval first.** Nothing is installed or enabled on the host without IT approval. That covers
-  Hyper-V, the virtual switch, and admin or Hyper-V Administrators rights.
-- **No workarounds.** No portable hypervisors, no disabling of security features, no privilege
-  tricks. This is also how a SOC analyst is expected to behave.
-- **Security controls stay on.** Defender and VBS/Memory Integrity remain enabled; Hyper-V coexists
-  with them.
+**University laptop (development only):**
+
+- **No admin rights, no workarounds.** No elevation, no portable hypervisors, no disabling of
+  security features, no privilege tricks. This is also how a SOC analyst is expected to behave.
+- **New software only with your approval.** Python packages go in the project `.venv`; anything
+  else is asked about first.
+- **No security tools, VMs or attack simulations.** These run only in the lab on the personal
+  laptop.
+- **Public datasets.** Download only the files a phase needs, preferring files without
+  attack-tool payloads. If Defender flags anything, work stops and you are told.
+- **Security controls stay on.** Defender and VBS/Memory Integrity remain enabled.
+
+**Personal laptop (lab host):**
+
 - **Security tools inside VMs only.** Atomic Red Team, Wireshark and Sysmon are never installed on
-  the host.
-- **Contained simulations.** Attack simulations run only on the `SOC-Lab` internal switch, with the
-  VMs' internet adapters disconnected. The only lab traffic that reaches the university network
-  is VM software updates through NAT.
-- **Alternatives.** If IT offers a different option (for example a lab machine or a virtual lab),
-  the architecture stays the same and only Phase 11 changes.
+  the host itself.
+- **Host security stays on.** Defender and Memory Integrity stay enabled. If they slow a
+  hypervisor down, we choose a hypervisor that works with them (such as Hyper-V) rather than
+  weaken the host.
+- **Contained simulations.**
+  - Attack simulations run only on the isolated `SOC-Lab` network.
+  - A snapshot is taken first, and the VMs' internet adapters are disconnected.
+  - Nothing is ever bridged to the home or university network.
 
 ---
 
 ## 8. Project roadmap
 
-### Why the software track comes first
+### Order of work: software track first, then the lab
 
-The VM phases are blocked until university IT approves Hyper-V (section 7.5). Everything that
-needs only Python and data is therefore built first, using public attack datasets in place of
-our own lab logs:
+Your personal laptop (full admin rights) is in repair, and the university laptop cannot run VMs.
+By your decision (2026-12-07), the work is split into two tracks:
 
-- **EVTX-ATTACK-SAMPLES**: small `.evtx` files, each showing one attack technique
-- **OTRF Security-Datasets**: JSON exports of recorded attack simulations
-
-Each engine module is tested against them with pytest. When the lab is available, the same code
-is re-run on our own telemetry, and the Wazuh and Sigma rules written earlier are finally tested
-in Wazuh.
+1. **Now, on the university laptop: the software track (Phases 1–12).**
+   - Every software component is built and tested with pytest on public attack datasets, in
+     place of our own lab logs:
+     - **EVTX-ATTACK-SAMPLES**: small `.evtx` files, each showing one attack technique
+     - **OTRF Security-Datasets**: JSON exports of recorded attack simulations
+   - Wazuh and Sigma rules are written in this track and marked **"pending lab validation"**.
+2. **Later, on the personal laptop: the lab track (Phases 13–21).**
+   - VM setup, Wazuh, Sysmon and attack simulations.
+   - Everything from the software track is then re-tested on our own lab logs, and the Wazuh and
+     Sigma rules are finally tested in Wazuh.
 
 **Honest trade-off:** public datasets were recorded in other people's labs. Hostnames, settings
 and noise levels differ from ours, so passing tests on them is necessary but not sufficient.
@@ -655,35 +726,37 @@ explanation and three team-lead questions.
 
 ### Roadmap and status
 
-Status key: ✅ Done (tests pass) · ⏳ In progress / next · ⬜ Not started · ⛔ Blocked (needs VMs / IT approval)
+Status key: ✅ Done (tests pass) · ⏳ In progress / next · ⬜ Not started
 
 | # | Track | Phase | Main outputs | Exit criteria (must be demonstrated) | Est. hours | Status |
 |---|---|---|---|---|---|---|
-| 0 | — | Planning & repository | Spec, CLAUDE.md, this plan, repo skeleton | Plan reviewed by you | 2 | ✅ Reviewed 2026-12-07 (roadmap reordered) |
-| 1 | Software | Log parser & normaliser (Module 1) | Python environment, readers for EVTX and JSON datasets, normalised event schema, fixtures, dataset download script | All parser tests pass on fixtures **and** on real public dataset files | 8–12 | ⏳ In progress |
-| 2 | Software | Detection rules engine (Module 2) | Rule framework, threshold and pattern detections for the six scenario behaviours, detection register entries | Each detection has a true-positive and a benign test passing on dataset samples | 12–16 | ⬜ |
-| 3 | Software | Wazuh & Sigma rule authoring | Custom Wazuh XML rules (IDs 100000+) and Sigma YAML for each detection; offline syntax checks | XML well-formed and Sigma rules pass the Sigma CLI check; marked **"untested in Wazuh"** until Phase 15 | 6–8 | ⬜ |
+| 0 | — | Planning & repository | Spec, CLAUDE.md, this plan, repo skeleton, private GitHub repo | Plan reviewed by you | 2 | ✅ Reviewed 2026-12-07 (order of work updated the same day) |
+| 1 | Software | Log parser & normaliser (Module 1) | Python environment, readers for EVTX and OTRF JSON datasets, normalised event schema, fixtures, dataset download script | All parser tests pass on fixtures **and** on real public dataset files | 8–12 | ⏳ In progress |
+| 2 | Software | Detection rules engine (Module 2) | Rule framework and detections for **all six scenario behaviours**, detection register entries | Each detection has a true-positive and a benign test, passing on dataset samples or fixtures | 12–16 | ⬜ |
+| 3 | Software | Wazuh & Sigma rule authoring | Custom Wazuh XML rules (IDs 100000+) and Sigma YAML for each detection; offline syntax checks | XML well-formed and Sigma rules pass the Sigma CLI check; every rule marked **"pending lab validation"** until Phase 17 | 6–8 | ⬜ |
 | 4 | Software | Correlation engine (Module 3) | Alert grouping into incidents, sequence detection, timelines | A multi-stage dataset produces one incident with the correct timeline | 10–14 | ⬜ |
 | 5 | Software | Severity & confidence engine (Module 4) | Explainable scoring, documented weights and bands | Every score lists its contributing factors; band thresholds tested | 6–8 | ⬜ |
-| 6 | Software | MITRE ATT&CK mapper + offline threat intel (Module 5) | Offline ATT&CK data (pinned version), evidence per mapping, Navigator layer, offline IOC enrichment | Every mapping validates against the pinned ATT&CK data; a planted test IOC is enriched offline | 8–12 | ⬜ |
-| 7 | Software | False-positive analyser (Module 7) | Allowlists with justification and expiry, baseline checks, tuning records | Benign test cases are suppressed or down-scored with a recorded reason | 6–8 | ⬜ |
-| 8 | Software | Incident report generator (Module 6) | Markdown reports with every field the spec requires | Report generated for a dataset incident; required-fields test passes | 6–8 | ⬜ |
-| 9 | Software | AI investigation assistant (offline/local or mocked LLM) | Redaction, prompt builder, output schema, evidence-citation checks, mock backend, optional local model | Injection test log does not change behaviour; claims citing non-existent events are flagged | 10–14 | ⬜ |
-| 10 | Software | IR playbooks & dry-run automation | Four playbooks, dry-run executor, approval gate, audit log, rollback plans | Dry-run produces the planned actions and audit entries; no real action is possible in dry-run | 8–12 | ⬜ |
-| 11 | Lab (VM) | Environment preparation | IT approval ([request draft](it-access-request.md)), Hyper-V, `SOC-Lab` internal switch, verified ISOs, VMs, checkpoints, RAM-check routine | IT approval recorded; VMs reach each other on `SOC-Lab`; no bridged adapters; internet adapter can be disconnected; clean checkpoints exist | 4–8 + IT lead time | ⛔ Blocked (IT approval) |
-| 12 | Lab (VM) | Wazuh SIEM deployment | Wazuh all-in-one, hardened (firewall, changed passwords, secrets off Git), `installation/wazuh-setup.md` | All Wazuh services healthy; dashboard reachable from host only; version pinned | 4–8 | ⛔ Blocked |
-| 13 | Lab (VM) | Windows endpoint telemetry | Audit policy, Sysmon + config, PowerShell logging, Wazuh agent with Sysmon/PowerShell channels | Test actions produce 4624/4625/4688/4698/4720/4104 and Sysmon 1/3/11/13/22 **and** each appears in Wazuh | 6–10 | ⛔ Blocked |
-| 14 | Lab (VM) | Telemetry validation & L1 fundamentals | Telemetry coverage matrix, normal-activity baseline, `archives.json` enabled, parser extended to our own Wazuh archives | Parser handles our own archives; you can find any listed Event ID and explain its key fields | 6–8 | ⛔ Blocked |
-| 15 | Lab (VM) | Validate Wazuh & Sigma rules | `wazuh-logtest` and live-event tests for every Phase 3 rule; detection register "actual result" filled in | Each rule fires on its true-positive test and stays quiet on its benign test | 6–8 | ⛔ Blocked |
-| 16 | Lab (VM) | Lab scenarios 1, 2, 3 and 5 | Controlled simulations, engine run on our own logs, investigations, reports | Expected = actual in the detection register for each scenario; reports written | 16–20 | ⛔ Blocked |
-| 17 | Lab (VM) | Lab scenarios 4 (network) and 6 (multi-stage) | Packet captures, beaconing analysis, correlated multi-stage incident, reports | Beaconing process identified from endpoint and packet evidence; one consolidated incident | 14–18 | ⛔ Blocked |
-| 18 | Lab (VM) | Live response & SOC dashboard | Approved real actions with rollback in the lab; engine incidents in Wazuh; dashboard panels for all spec metrics | Each action executed with approval, audit-logged and rolled back; every section 4.14 metric visible | 10–14 | ⛔ Blocked |
-| 19 | Lab (VM) | End-to-end validation | Detection comparison (native Wazuh vs custom Wazuh vs Python vs correlated), results summary | Results table complete, including failures and limitations | 6–8 | ⛔ Blocked |
-| 20 | Wrap-up | Portfolio documentation | README, architecture PNGs, screenshots, installation guides | Repo readable by a recruiter; secrets scan clean | 8–12 | ⬜ |
-| 21 | Wrap-up | Interview preparation & demo | Question bank, 2/5/10-minute pitches, CV and GitHub descriptions, demo plan | Mock interview completed using only things you actually built | 6–10 | ⬜ |
+| 6 | Software | MITRE ATT&CK mapper (Module 5) | Offline ATT&CK data (pinned version), evidence per mapping, Navigator layer | Every mapping validates against the pinned ATT&CK data and cites its evidence | 6–8 | ⬜ |
+| 7 | Software | Threat intelligence enrichment | Offline IOC feeds and lists (pinned snapshots), enrichment of IPs, domains and hashes, caching; optional online lookups | A planted test IOC is enriched offline; the tests need no network | 4–6 | ⬜ |
+| 8 | Software | False-positive analyser (Module 7) | Allowlists with justification and expiry, baseline checks, tuning records | Benign test cases are suppressed or down-scored with a recorded reason | 6–8 | ⬜ |
+| 9 | Software | Incident report generator (Module 6) | Markdown reports with every field the spec requires | Report generated for a dataset incident; required-fields test passes | 6–8 | ⬜ |
+| 10 | Software | AI investigation assistant (offline/local or mocked LLM) | Redaction, prompt builder, output schema, evidence-citation checks, mock backend, optional local model | Injection test log does not change behaviour; claims citing non-existent events are flagged | 10–14 | ⬜ |
+| 11 | Software | IR playbooks & dry-run automation | Four playbooks, dry-run executor, approval gate, audit log, rollback plans | Dry-run produces the planned actions and audit entries; no real action is possible in dry-run | 8–12 | ⬜ |
+| 12 | Software | Streamlit SOC dashboard | Read-only dashboard over the engine's outputs: events, alerts by severity, authentication failures, suspicious processes, network alerts, incidents with timelines, ATT&CK techniques | Data functions unit-tested; the app starts and shows public-dataset results; bound to `localhost` | 8–12 | ⬜ |
+| 13 | Lab (personal laptop) | Lab environment | Laptop specs recorded, hypervisor chosen, isolated `SOC-Lab` network, verified ISOs, VMs, snapshots, RAM-check routine | VMs reach each other on `SOC-Lab`; no bridged adapters; internet adapter can be disconnected; clean snapshots exist | 4–8 | ⬜ |
+| 14 | Lab (personal laptop) | Wazuh SIEM deployment | Wazuh all-in-one, hardened (firewall, changed passwords, secrets off Git), `installation/wazuh-setup.md` | All Wazuh services healthy; dashboard reachable from the host only; version pinned | 4–8 | ⬜ |
+| 15 | Lab (personal laptop) | Windows endpoint telemetry | Audit policy, Sysmon + config, PowerShell logging, Wazuh agent with Sysmon/PowerShell channels | Test actions produce 4624/4625/4688/4698/4720/4104 and Sysmon 1/3/11/13/22 **and** each appears in Wazuh | 6–10 | ⬜ |
+| 16 | Lab (personal laptop) | Telemetry validation & L1 fundamentals | Telemetry coverage matrix, normal-activity baseline, `archives.json` enabled, parser extended to our own Wazuh archives and EVTX exports | Parser handles our own logs; you can find any listed Event ID and explain its key fields | 6–8 | ⬜ |
+| 17 | Lab (personal laptop) | Validate Wazuh & Sigma rules | `wazuh-logtest` and live-event tests for every Phase 3 rule; detection register "actual result" filled in; "pending lab validation" replaced by the results | Each rule fires on its true-positive test and stays quiet on its benign test | 6–8 | ⬜ |
+| 18 | Lab (personal laptop) | Attack simulations: scenarios 1, 2, 3 and 5 | Controlled simulations, engine run on our own logs, investigations, reports | Expected = actual in the detection register for each scenario; reports written | 16–20 | ⬜ |
+| 19 | Lab (personal laptop) | Attack simulations: scenarios 4 (network) and 6 (multi-stage) | Packet captures, beaconing analysis, correlated multi-stage incident, reports | Beaconing process identified from endpoint and packet evidence; one consolidated incident | 14–18 | ⬜ |
+| 20 | Lab (personal laptop) | Live response & dashboards on lab data | Approved real actions with rollback; engine incidents in Wazuh; Streamlit and Wazuh dashboards on lab data | Each action executed with approval, audit-logged and rolled back; every section 4.14 metric visible | 8–12 | ⬜ |
+| 21 | Lab (personal laptop) | Re-test everything on our own lab logs | Every software-track test and detection re-run on lab telemetry; detection comparison (native Wazuh vs custom Wazuh vs Sigma vs Python vs correlated); results summary | Results table complete, including failures and limitations | 6–8 | ⬜ |
+| 22 | Wrap-up | Portfolio documentation | README, architecture PNGs, screenshots, installation guides | Repo readable by a recruiter; secrets scan clean | 8–12 | ⬜ |
+| 23 | Wrap-up | Interview preparation & demo | Question bank, 2/5/10-minute pitches, CV and GitHub descriptions, demo plan | Mock interview completed using only things you actually built | 6–10 | ⬜ |
 
-**Minimum viable portfolio:** Phases 1–8 give a working, tested detection engine on public data.
-Adding Phases 11–16 proves it on your own lab telemetry, which is the strongest interview
+**Minimum viable portfolio:** Phases 1–9 give a working, tested detection engine on public data.
+Adding Phases 13–18 proves it on your own lab telemetry, which is the strongest interview
 evidence. If time runs short, protect those phases.
 
 ---
@@ -692,9 +765,9 @@ evidence. If time runs short, protect those phases.
 
 Every scenario will include all 18 elements required by spec Part 5. Below is the plan for each.
 
-- **Software track (Phases 1–10):** each scenario's detections are first built and tested
+- **Software track (Phases 1–12):** each scenario's detections are first built and tested
   against public datasets.
-- **Lab track (Phases 16–17):** the scenario is then simulated, investigated and reported on our
+- **Lab track (Phases 18–19):** the scenario is then simulated, investigated and reported on our
   own telemetry.
 
 Simulations are **benign** and run only in the isolated lab after a snapshot.
@@ -703,7 +776,7 @@ Simulations are **benign** and run only in the isolated lab after a snapshot.
 
 | Item | Plan |
 |---|---|
-| Simulation | Repeated failed logons against a dedicated lab test account, followed by one successful logon. Sources: the attacker VM over the network, or scripted local attempts (method chosen in Phase 16). A benign "user mistyped password twice" run serves as the negative test. |
+| Simulation | Repeated failed logons against a dedicated lab test account, followed by one successful logon. Sources: the attacker VM over the network, or scripted local attempts (method chosen in Phase 18). A benign "user mistyped password twice" run serves as the negative test. |
 | Telemetry | **4625** (Status/SubStatus show *why*: e.g. `0xC000006A` wrong password, `0xC0000064` no such user), **4624** (with logon type, e.g. 3 = network, 10 = RDP), **4776** (local credential validation), **4740** (lockout, if a lockout policy is set) |
 | Wazuh | Compare the built-in rule for multiple logon failures with custom rules: (a) N failures in T seconds for the same user/source; (b) **success after failures** for the same account |
 | Python | Sliding-window authentication analyser per (user, source); password-spraying variant (one source, many users); failure→success correlation |
@@ -768,7 +841,7 @@ Simulations are **benign** and run only in the isolated lab after a snapshot.
 
 | Item | Plan |
 |---|---|
-| Simulation | A chained, benign sequence: (1) failed logons → (2) successful logon for the same account → (3) encoded PowerShell → (4) unexpected scheduled task → (5) beaconing to the lab "C2". The exact delivery method is chosen in Phase 17. Stages may be executed locally under the compromised account to keep the lab simple; the correlation logic is the same. |
+| Simulation | A chained, benign sequence: (1) failed logons → (2) successful logon for the same account → (3) encoded PowerShell → (4) unexpected scheduled task → (5) beaconing to the lab "C2". The exact delivery method is chosen in Phase 19. Stages may be executed locally under the compromised account to keep the lab simple; the correlation logic is the same. |
 | Telemetry | Everything from Scenarios 1–4 |
 | Correlation keys | Account, host, source IP, logon ID, Sysmon ProcessGuid, time window |
 | Output | **One** consolidated incident: ordered timeline, affected accounts and hosts, ATT&CK chain (Credential Access → Initial Access/Valid Accounts → Execution → Persistence → Command and Control), severity and confidence **with explanation**, recommended response |
@@ -830,17 +903,18 @@ real user noise. Detection thresholds tuned here would need re-tuning in a real 
 | Windows log analysis | Scenarios 1, 3, 5 | "What's the difference between 4624 and 4625? What are logon types?" |
 | Endpoint process analysis | Scenarios 2, 3, 6 | "Why does the parent process matter?" |
 | Network analysis | Scenario 4 | "How would you tell beaconing from normal traffic?" |
-| SIEM operation | Phases 12–15, lab scenarios | "An agent stopped reporting. What do you check?" |
-| Detection engineering | Phases 1–3 and 15, detection register | "How do you know your rule works? How do you reduce false positives?" |
+| SIEM operation | Phases 14–17, lab scenarios | "An agent stopped reporting. What do you check?" |
+| Detection engineering | Phases 1–3 and 17, detection register | "How do you know your rule works? How do you reduce false positives?" |
 | MITRE ATT&CK | All scenarios, Navigator layer | "Map this activity and justify it." |
-| Threat intelligence | Phase 6 | "An IP has a bad reputation score. Is that enough to block it?" |
-| Incident response | Phases 10 and 18, playbooks | "When would you escalate to L2?" |
+| Threat intelligence | Phase 7 | "An IP has a bad reputation score. Is that enough to block it?" |
+| Dashboards and reporting | Phase 12 (Streamlit), Phase 20 (Wazuh) | "Which metrics would you show a SOC manager, and why?" |
+| Incident response | Phases 11 and 20, playbooks | "When would you escalate to L2?" |
 | Documentation | Investigation reports | "Show me a report you wrote." |
 | Scripting/automation | Python engine, PowerShell, Bash | "What have you automated, and how did you make it safe?" |
-| Responsible AI use | Phase 9 | "What are the risks of using an LLM in a SOC?" |
+| Responsible AI use | Phase 10 | "What are the risks of using an LLM in a SOC?" |
 
 **UK market note.** Many UK L1 job adverts name Microsoft Sentinel or Splunk rather than Wazuh.
-The concepts transfer (parsing, rules, correlation, triage). An optional stretch in Phase 21 is to
+The concepts transfer (parsing, rules, correlation, triage). An optional stretch in Phase 23 is to
 translate two or three of your detections into KQL or SPL, so you can talk across platforms
 honestly.
 
@@ -850,32 +924,37 @@ honestly.
 
 | Block | Phases | Estimated hours |
 |---|---|---|
-| Software track: engine built and tested on public data | 1–10 | 80–112 |
-| Lab track: VMs, Wazuh, telemetry, lab scenarios (blocked until IT approval) | 11–19 | 72–102 |
-| Wrap-up: portfolio and interview preparation | 20–21 | 14–22 |
-| **Total** | | **~165–235 hours** |
+| Software track: all software built and tested on public data (university laptop) | 1–12 | 90–126 |
+| Lab track: VMs, Wazuh, telemetry, simulations, re-testing on our own logs (personal laptop) | 13–21 | 70–100 |
+| Wrap-up: portfolio and interview preparation | 22–23 | 14–22 |
+| **Total** | | **~175–250 hours** |
 
-This is higher than the first estimate (140–200 hours) for two reasons:
+This is higher than the first estimate (140–200 hours) for three reasons:
 
-- Each detection is now built on public data and then re-validated in the lab.
+- Each detection is built on public data and then re-validated in the lab.
 - Python is new to you, so learning time is included.
+- The Streamlit dashboard and a separate threat-intelligence phase were added.
 
 **Your schedule (20+ hours/week):**
 
 | Weeks (at ~20 h/week) | Phases |
 |---|---|
-| 1–6 | 1–10: software track. No VMs needed, so it starts now. |
-| ~4–5 weeks, from IT approval | 11–19: lab track. It can start in parallel if IT approves early. |
-| Final week | 20–21: wrap-up |
+| ~1–6 | 1–12: software track on the university laptop. It starts now. |
+| ~7–11 | 13–21: lab track on the personal laptop |
+| ~12 | 22–23: wrap-up |
 
-The software track (about 4–6 weeks) should cover IT's response time. The Windows 11 evaluation
-runs for 90 days from installation in Phase 11, which comfortably covers the lab track. Expect
-MSc deadlines to cause slippage.
+The personal laptop should be back long before the software track ends, so the lab track can
+start as soon as Phase 12 is done. The Windows 11 evaluation runs for 90 days from installation in
+Phase 13, which comfortably covers the lab track. Expect MSc deadlines to cause slippage.
 
 These are planning estimates. Troubleshooting (dataset formats, audit policy, indexer memory, VM
-networking) regularly takes longer than expected. The main schedule risks are IT approval time,
-hardware limits and scope creep in the AI and dashboard phases. If time is short, protect Phases
-1–8 and 11–16, which carry the strongest interview value.
+networking) regularly takes longer than expected. The main schedule risks are:
+
+- the personal laptop's hardware, unknown until it is back
+- quirks in the public datasets
+- scope creep in the AI and dashboard phases
+
+If time is short, protect Phases 1–9 and 13–18, which carry the strongest interview value.
 
 ---
 
@@ -883,18 +962,21 @@ hardware limits and scope creep in the AI and dashboard phases. If time is short
 
 | Decision | Status | Choice / notes |
 |---|---|---|
-| Roadmap order | Decided 2026-12-07 | Software track first on public datasets; lab track once IT approves (section 8) |
-| Python environment | Decided 2026-12-07 | Python 3.14.10 installed per-user via winget (with your approval); project packages in `.venv` |
+| Roadmap order | Decided 2026-12-07 (updated the same day) | Software track first, on the university laptop with public datasets; lab track later, on your personal laptop (section 8). The university IT request was dropped. |
+| Python environment | Decided 2026-12-07 | Python 3.14.10 installed per-user via winget (with your approval); project packages in `.venv`; code kept compatible with Python 3.12 for `soc-server` |
 | Code layout | Decided 2026-12-07 | `detection-engine/soc_engine/`, one sub-package per engine module (section 4.9) |
 | Datasets | Decided 2026-12-07 | EVTX-ATTACK-SAMPLES (GPL-3.0) and OTRF Security-Datasets (MIT). Only the files each phase needs are downloaded, pinned to a commit and SHA-256 verified; they are never committed. Small hand-made fixtures are committed for unit tests. |
-| Hypervisor | Decided; needs IT approval | Hyper-V (section 5). Fallback: VMware Workstation Pro. |
-| IT approval route | Open (Phase 11) | Request drafted in [it-access-request.md](it-access-request.md): temporary admin rights for setup (preferred) or IT-performed setup; Hyper-V Administrators membership for day-to-day use |
-| VM count and sizes | Decided | Two core VMs, an optional attacker VM, and an Ubuntu endpoint as stretch goal (section 3.2) |
+| Remote repository | Decided 2026-12-07 | Private GitHub repository `audiosiraj/enterprise-soc-threat-detection-platform`; pushed at the end of every session; never made public unless you ask |
+| Lab host | Decided 2026-12-07 | Your personal laptop (full admin rights), from Phase 13; its specs are recorded then (section 7.1) |
+| Hypervisor | Open (Phase 13) | Hyper-V, VMware Workstation Pro or VirtualBox, chosen from the personal laptop's specs (section 5) |
+| Dashboard | Decided 2026-12-07 | Streamlit over the engine's outputs (Phase 12): read-only, `localhost` only. Wazuh dashboard in the lab. |
+| Rule validation status | Decided 2026-12-07 | Wazuh and Sigma rules written in Phase 3 are marked "pending lab validation" until Phase 17 |
+| VM count and sizes | Decided; sizes provisional | Two core VMs, an optional attacker VM, and an Ubuntu endpoint as stretch goal; sizes confirmed in Phase 13 (section 3.2) |
 | Windows 11 licence | Decided | Enterprise 25H2, 90-day evaluation |
-| Wireshark location | Decided | Inside the Windows VM, not on the managed host |
-| Sysmon flavour | Open (Phase 13) | Built-in Windows feature vs standalone Sysinternals, after checking the VM's build |
-| Attacker VM | Open (Phase 16) | 1 GB Linux VM vs local simulation |
-| Local LLM | Open (Phase 9) | A mock backend for tests is always built; the model option is decided then (section 4.13) |
+| Wireshark location | Decided | Inside the Windows VM only, never on a host laptop |
+| Sysmon flavour | Open (Phase 15) | Built-in Windows feature vs standalone Sysinternals, after checking the VM's build |
+| Attacker VM | Open (Phase 18) | 1 GB Linux VM vs local simulation |
+| Local LLM | Open (Phase 10) | A mock backend for tests is always built; the model option is decided then (section 4.13) |
 
 ## 14. Known limitations (initial)
 
@@ -906,12 +988,15 @@ hardware limits and scope creep in the AI and dashboard phases. If time is short
 - Isolated lab traffic gives little real threat-intelligence signal, so test indicators are planted.
 - Public datasets come from other labs (different hosts, configurations and noise). Software-track
   results must be re-validated on our own telemetry before a detection counts as lab-proven.
-- Some public datasets contain real attack-tool strings. On this managed laptop only low-risk
-  files are downloaded, so a few techniques are first tested in the lab track instead.
-- 16 GB host: only two VMs run at once, and Wazuh runs below its documented memory minimum
-  (6 GB vs 8 GiB), so it may be unstable under load.
+- Some public datasets contain real attack-tool strings. On the managed university laptop only
+  low-risk files are downloaded, so a few techniques are first tested in the lab track instead.
+- Lab host resources are unknown until the personal laptop is back. On a 16 GB host, only two VMs
+  run at once, and Wazuh runs below its documented memory minimum (6 GB vs 8 GiB), so it may be
+  unstable under load.
 - The Windows 11 evaluation expires 90 days after installation.
-- University-managed host: tooling choices are limited by university policy and IT approval.
+- The software track runs on a university-managed laptop without admin rights, so its tooling is
+  limited to per-user Python packages.
+- Compatibility with Python 3.12 (the version on `soc-server`) is only tested in the lab track.
 - The Python engine is batch/near-real-time and lab-scale, not production.
 
 ## 15. Sources and version notes
@@ -923,22 +1008,16 @@ against official documentation** in the relevant phase.
   stage** (not for production). Sources: [Tech Insider — Wazuh SIEM setup 2026](https://tech-insider.org/wazuh-siem-setup-2026-2/),
   [Wazuh 5 installation overview (unofficial blog)](https://wazuh.blog/en/blog/wazuh-5-installation/).
   Verify at the official [Wazuh quickstart](https://documentation.wazuh.com/current/quickstart.html)
-  and [GitHub releases](https://github.com/wazuh/wazuh/releases) in Phase 12.
+  and [GitHub releases](https://github.com/wazuh/wazuh/releases) in Phase 14.
 - **Wazuh all-in-one sizing (1–25 agents: 4 vCPU, 8 GiB RAM, 50 GB):** consistent across the
   sources above; verify in the official quickstart.
 - **Built-in Sysmon in Windows 11:** optional feature, disabled by default; cannot coexist with
   standalone Sysmon. Sources: [Microsoft Learn — Sysmon overview](https://learn.microsoft.com/windows/security/operating-system-security/sysmon/overview),
   [Microsoft Tech Community — Native Sysmon functionality coming to Windows](https://techcommunity.microsoft.com/blog/Windows-ITPro-blog/native-sysmon-functionality-coming-to-windows/4468112).
-  Rollout timing varies by build; verify on the endpoint in Phase 13.
+  Rollout timing varies by build; verify on the endpoint in Phase 15.
 - **Windows 11 Enterprise evaluation:** 90-day evaluation; 25H2 x64 ISO, offered in English (Great
   Britain); licensed for test environments. Sources: [Microsoft Evaluation Center — Windows 11 Enterprise](https://www.microsoft.com/en-gb/evalcenter/evaluate-windows-11-enterprise),
   [download page](https://www.microsoft.com/en-gb/evalcenter/download-windows-11-enterprise).
-- **Hyper-V delegation (unresolved):** Microsoft documents that members of the local Hyper-V
-  Administrators group can manage VMs. I found no source confirming that they can also create
-  virtual switches or enable a VM's virtual TPM without local admin rights. The IT request
-  therefore asks for temporary admin rights as the simplest route. Sources:
-  [Microsoft — Allowing non-administrators to control Hyper-V](https://learn.microsoft.com/en-us/archive/blogs/virtual_pc_guy/allowing-non-administrators-to-control-hyper-vupdated),
-  [Microsoft Tech Community — Hyper-V virtual TPMs](https://techcommunity.microsoft.com/blog/itopstalkblog/hyper-v-virtual-tpms-certificates-vm-export-and-migration/4430584).
 - **Public datasets:** [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)
   (GPL-3.0, pinned commit `4ceed2f`) and [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets)
   (MIT, pinned commit `d9d40ef`). Licences and commits were checked via the GitHub API on

@@ -8,11 +8,13 @@ An enterprise-style mini Security Operations Centre. It combines:
 - controlled incident response
 - an optional AI investigation assistant with guardrails
 
-> **Project status (2026-12-07): software track in progress, lab track blocked.**
+> **Project status (2026-12-07): software track in progress; lab track later.**
 >
-> The Python detection engine is being built and tested on **public attack datasets**
-> (EVTX-ATTACK-SAMPLES and OTRF Security-Datasets). The lab track (VMs, Wazuh, our own
-> telemetry) is blocked until university IT approves Hyper-V.
+> - **Software track (now).** All software is built and tested on **public attack datasets**
+>   (EVTX-ATTACK-SAMPLES and OTRF Security-Datasets).
+> - **Lab track (later).** VMs, Wazuh, Sysmon and attack simulations, on a separate lab laptop.
+>   Everything is then re-tested on our own telemetry.
+> - **Wazuh and Sigma rules** are marked "pending lab validation" until the lab track tests them.
 >
 > A capability is listed as done only after its tests pass. VM-dependent work is never marked
 > done before it has run in the lab. See the [project plan](documentation/project-plan.md).
@@ -23,9 +25,9 @@ An enterprise-style mini Security Operations Centre. It combines:
 |---|---|---|---|
 | 0 | — | Planning & repository | ✅ Done |
 | 1 | Software | Log parser & normaliser | ⏳ In progress |
-| 2–10 | Software | Detection rules, Wazuh/Sigma rule authoring, correlation, severity, MITRE + threat intel, false-positive analyser, reports, AI assistant, dry-run playbooks | ⬜ Not started |
-| 11–19 | Lab (VM) | Hyper-V lab, Wazuh, endpoint telemetry, rule validation, lab scenarios, live response, dashboard | ⛔ Blocked: awaiting IT approval |
-| 20–21 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
+| 2–12 | Software | Detection rules (6 scenarios), Wazuh/Sigma rules (pending lab validation), correlation, severity, MITRE mapper, threat intel, false-positive analyser, reports, AI assistant, dry-run playbooks, Streamlit dashboard | ⬜ Not started |
+| 13–21 | Lab | VM lab, Wazuh, endpoint telemetry, rule validation, attack simulations, live response, re-testing on our own logs | ⬜ Later |
+| 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
 
 ## Planned capabilities
 
@@ -41,6 +43,7 @@ An enterprise-style mini Security Operations Centre. It combines:
   - multi-stage attack
 - Incident response playbooks with dry-run mode, human approval, audit logging and rollback
 - Professional investigation reports
+- A read-only Streamlit SOC dashboard over the engine's results
 
 ## Repository layout
 
