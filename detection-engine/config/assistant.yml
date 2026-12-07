@@ -1,0 +1,22 @@
+# AI assistant backends (Phase 10). Read by soc_engine/assistant/settings.py.
+# No secrets in this file. The external backend's credentials come from `ant auth login`
+# or the ANTHROPIC_API_KEY environment variable, never from here.
+
+local:
+  # Ollama on this computer. The URL must be this computer (127.0.0.1, ::1 or localhost).
+  url: http://127.0.0.1:11434
+  model: llama3.2:3b        # or qwen2.5:3b (Qwen licence, not Apache 2.0)
+  # Sent as num_ctx. Ollama's default (4096 tokens) is too small for our prompts (up to about
+  # 21,000 characters). Estimate: 16384 needs roughly 2 GB of memory on top of llama3.2:3b.
+  context_tokens: 16384
+  max_answer_tokens: 4096   # sent as num_predict
+  timeout_seconds: 600      # a 3B model on a laptop CPU can take minutes
+  fallback_to_mock: true    # Ollama not running: the test double answers, labelled as such
+
+external:
+  # OFF by default. "true" is the explicit switch. Even then, the external backend only accepts
+  # the public sample datasets (SHA-256 checked against soc_engine/datasets.py), never lab logs.
+  enabled: false
+  provider: anthropic
+  model: claude-opus-5-5
+  max_answer_tokens: 16000
