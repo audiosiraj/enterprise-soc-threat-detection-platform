@@ -143,6 +143,34 @@ Also changed: every rule now has a base confidence (how specific its signal is).
 
 ---
 
+## Phase 11: response playbooks and dry-run automation (2026-12-07)
+
+**What the new files do**
+
+1. `incident-response/playbooks/PB-00*.yml`: four playbooks from spec Part 8 (brute force,
+   suspicious process, suspicious network, multi-stage), with manual steps and actions.
+2. `soc_engine/response/actions.py`, `playbooks.py`: ten actions, each with what it changes, its
+   rollback and whether it can be undone; the loader refuses unknown rules, actions or fields.
+3. `soc_engine/response/planner.py`: picks the playbooks for an incident and plans each action on
+   each target once (never internal addresses or service accounts; nothing if suppressed).
+4. `soc_engine/response/dryrun.py`, `audit.py`, `__main__.py`: the dry run and its approval gate
+   (another person, a reason, the exact digest), the hash-chained audit log, and the CLI.
+5. `tests/test_response.py`: 35 tests: scenario 6 and review-day plans, approval rules, tampering
+   found, and a static check that the package cannot act on any system.
+
+**Team-lead questions (unanswered)**
+
+1. Frank's failed logons on FS01 were downscored by the false-positive review, yet the plan still
+   lists "disable LAB\frank". Would you approve it? What would you check first, and what does
+   disabling the account cost the business?
+2. Why must the approver be someone other than the requester, and why can the AI assistant never
+   approve? What stops a requester from typing "dana" into the approvals file, and how does a real
+   SOC close that gap?
+3. `verify` says the audit log is intact. Does that prove nothing was removed? What else must you
+   keep, and where, for the log to count as evidence?
+
+---
+
 ## Phase 10: AI investigation assistant (2026-12-07)
 
 **What the new files do**

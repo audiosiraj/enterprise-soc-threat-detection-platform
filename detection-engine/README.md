@@ -201,3 +201,19 @@ The project's independent Python detection engine. Run the commands from this fo
   authorisation. The real model is a pending decision.
 - CLI: `..\.venv\Scripts\python.exe -m soc_engine.assistant FILE... [--backend mock-fooled] [--show-prompt]`.
   Guardrails table: [ai-investigation/README.md](../ai-investigation/README.md).
+
+## Phase 11: response playbooks, dry run only (`soc_engine.response`)
+
+- Input: the Phase 9 report data. Playbooks: `incident-response/playbooks/*.yml`, checked when
+  loaded. Nothing on any system is changed.
+- `actions.py`: ten actions, each with what it would change, its rollback and whether it can be
+  undone; selectors pick targets from the report (external addresses only, no service accounts).
+- `playbooks.py`: loads and checks the playbooks. `planner.py`: chooses playbooks by the
+  incident's rules (PB-004 for multi-stage incidents), plans nothing for suppressed incidents and
+  plans each action on each target once, with a digest that an approval must name.
+- `dryrun.py`: simulates the plan. A destructive action stays blocked without a valid approval
+  (another person, a reason, the exact digest). `audit.py`: append-only, hash-chained audit log
+  and its verifier.
+- CLI: `..\.venv\Scripts\python.exe -m soc_engine.response dry-run FILE... --requested-by NAME [--approvals FILE]`,
+  plus `playbooks` and `verify`. Controls and limitations:
+  [incident-response/README.md](../incident-response/README.md).

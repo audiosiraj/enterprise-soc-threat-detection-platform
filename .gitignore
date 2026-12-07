@@ -77,3 +77,6 @@ Thumbs.db
 
 # AI assistant output (Phase 10): holds incident data and unverified AI text
 ai-investigation/output/
+
+# Response audit log (Phase 11): holds incident data. Check it with: python -m soc_engine.response verify
+incident-response/audit/

@@ -1,0 +1,25 @@
+# Response playbook (spec Part 8, "Multi-stage attack response"). It applies to any incident
+# with alerts in three or more attack stages, next to the playbooks of its rules.
+# "do" steps are for the analyst. Action steps are a DRY RUN only (Phase 11); every destructive
+# action needs approval by a person other than the requester.
+id: PB-004
+name: Multi-stage attack
+source: PROJECT_SPEC Part 8, Multi-stage attack response
+triggers:
+  multi_stage: true
+steps:
+  - id: S1
+    do: Consolidate the evidence - read the incident report, its timeline and stages, and confirm the order of events.
+  - id: S2
+    action: collect_evidence
+    for_each: incident_hosts
+  - id: S3
+    do: Identify every affected endpoint - search all hosts for the incident's accounts, addresses, task names and hashes.
+  - id: S4
+    do: Prioritise - check the engine's priority against the evidence, and escalate a P1 or P2 incident to L2 / incident response now.
+  - id: S5
+    action: isolate_host
+    for_each: incident_hosts
+    why: Several attack stages on one host - contain it before the attacker moves on.
+  - id: S6
+    do: Generate the investigation report (python -m soc_engine.reports) and record the analyst's decision.
