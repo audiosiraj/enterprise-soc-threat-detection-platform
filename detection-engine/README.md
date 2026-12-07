@@ -182,3 +182,22 @@ The project's independent Python detection engine. Run the commands from this fo
   Suppressed incidents are skipped unless `--include-suppressed`.
 - Examples: `investigation-reports/examples/` holds the two scenario 6 reports (fixed generation
   time so a test can check they are current).
+
+## Phase 10: AI investigation assistant (`soc_engine.assistant`)
+
+- Input: the Phase 9 report data, never raw logs. Output: a separate, git-ignored file in
+  `ai-investigation/output/`, labelled "AI-generated - unverified", next to the engine's
+  unchanged result.
+- `redaction.py`: stable pseudonyms (HOST-1, USER-1, IP-1 ...) for hosts, accounts, domains,
+  internal addresses, SIDs and e-mail addresses. The mapping stays local and restores names in
+  the answer.
+- `prompt.py`: fixed instructions, then the data as JSON between random-nonce markers, marked
+  untrusted. `schema.py`: the answer's JSON Schema (evidence with event citations, hypotheses,
+  next steps, containment ideas ...).
+- `answer.py`: claims citing events that do not exist or were not shown move to "unsupported".
+  Engine fields (priority, verdict), commands and verdict statements are flagged.
+- `backends.py`: only test doubles. `mock` follows the rules; `mock-fooled` obeys injected
+  instructions, to show the checks. An external backend is refused without explicit
+  authorisation. The real model is a pending decision.
+- CLI: `..\.venv\Scripts\python.exe -m soc_engine.assistant FILE... [--backend mock-fooled] [--show-prompt]`.
+  Guardrails table: [ai-investigation/README.md](../ai-investigation/README.md).

@@ -33,7 +33,8 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 7 | Software | Threat intelligence: offline IOC feeds with expiry, optional cached online lookups ([notes](detection-engine/README.md)) | ✅ Done (offline, test IOCs) |
 | 8 | Software | False-positive analyser: allowlist with expiry, baseline, tuning records ([notes](detection-engine/README.md)) | ✅ Done (synthetic data) |
 | 9 | Software | Incident reports: every Module 6 field, escaped log text ([example](investigation-reports/examples/INC-20260112-bf6c1137.md)) | ✅ Done (synthetic and public data) |
-| 10–12 | Software | AI assistant, dry-run playbooks, Streamlit dashboard | ⬜ Not started |
+| 10 | Software | AI investigation assistant: pseudonymised prompts, cited and checked answers ([guardrails](ai-investigation/README.md)) | ✅ Done with mock backends (real model: decision pending) |
+| 11–12 | Software | Dry-run playbooks, Streamlit dashboard | ⬜ Not started |
 | 13–21 | Lab | VM lab, Wazuh, endpoint telemetry, rule validation, attack simulations, live response, re-testing on our own logs | ⬜ Later |
 | 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
 

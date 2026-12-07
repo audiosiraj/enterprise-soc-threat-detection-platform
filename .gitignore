@@ -74,3 +74,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# AI assistant output (Phase 10): holds incident data and unverified AI text
+ai-investigation/output/
