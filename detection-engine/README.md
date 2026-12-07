@@ -54,3 +54,22 @@ The project's independent Python detection engine. Run the commands from this fo
 - Limits: Wazuh rules that need earlier events (frequency, `if_matched_sid`) are only checked
   for structure and thresholds; Wazuh rule 100152 joins on the creator's logon ID, not the new
   account's SID.
+
+## Phase 4: correlation engine (`soc_engine.correlation`)
+
+- Joins alerts into incidents. Strong keys (same logon session, same Sysmon process GUID) link
+  alerts up to 24 h apart; weak keys (account + source address, account on host, external
+  source address) only up to 2 h. SYSTEM/service sessions, built-in and machine accounts never
+  link. Every link records its reason.
+- Each incident has: stages (each rule's ATT&CK tactic, in detection order), matched sequences
+  (for example "suspicious logon, then suspicious execution"), affected hosts, accounts and IPs,
+  and an event-level timeline. The timeline adds **context events** that no rule flagged but that
+  share a logon session or process (parent included) with the alerts, within 5 minutes.
+- CLI (files from ONE environment, parsed together):
+  `..\.venv\Scripts\python.exe -m soc_engine.correlation tests\fixtures\scenario6_multi_stage.jsonl [--json]`
+- Sample data: `tests/fixtures/scenario6_multi_stage.jsonl`, a synthetic OTRF-format scenario 6
+  attack built by `tests/scenario6_dataset.py` (invented names, documentation IPs, harmless
+  encoded command). Result: 7 alerts -> 2 incidents (one 5-stage attack, one unrelated).
+- Limits: a stage is the rule's most likely place in an attack, not proof (PowerShell's LDAP
+  traffic in the UserHunter file is really discovery); weak links can join two unrelated
+  activities of one account within 2 h.

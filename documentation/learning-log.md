@@ -57,3 +57,32 @@ Open questions: Phase 1 (asked in chat on 2026-12-07) and every phase below are 
    creator's logon ID. Which real attack would it miss, and how would you still catch it?
 3. Why can't beaconing (PY-NET-001) be written as a Wazuh or Sigma rule, and what does each
    detection layer (Wazuh, Sigma, Python) catch that the others miss?
+
+---
+
+## Phase 4: correlation engine (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/correlation/incidents.py`: links alerts on shared keys (logon session, process,
+   account, source address) inside time windows, groups them with union-find, and builds incidents.
+2. `soc_engine/correlation/sequences.py`: finds attack-stage patterns (logon then execution, up
+   to the full scenario 6 chain) in detection-time order.
+3. `soc_engine/correlation/timeline.py`: the event-level timeline, with each evidence event once
+   plus context events from the same session or process, described in plain words.
+4. `soc_engine/correlation/__main__.py`: CLI that parses, detects, correlates and prints incidents
+   (or JSON) plus the alert-to-incident reduction ("7 alerts -> 2 incidents").
+5. `tests/scenario6_dataset.py`, `tests/fixtures/scenario6_multi_stage.jsonl`, `test_correlation*.py`:
+   a synthetic OTRF scenario 6 attack and tests for links, windows, sequences, timeline and CLI.
+
+Also changed: every rule now has an ATT&CK tactic (its attack stage), and the Run-key and
+Startup-folder alerts carry the writing process's GUID so they can be correlated.
+
+**Team-lead questions (unanswered)**
+
+1. The scenario 6 incident joins PY-AUTH-003 and PY-PS-001 on logon session 0x5c6d7e. Why is a
+   logon ID a stronger link than the user name, and why are 0x3e7, 0x3e4 and 0x3e5 never used?
+2. Context events pulled in wsmprovhost.exe as the parent of the encoded PowerShell. What does that
+   tell you about how the attacker ran commands, and what would you search for next?
+3. Correlation turned 7 alerts into 2 incidents. When could it wrongly merge two unrelated
+   incidents, or split one attack into two, and how would you notice during triage?
