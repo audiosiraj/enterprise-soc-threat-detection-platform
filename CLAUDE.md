@@ -57,7 +57,7 @@ not a collection of screenshots.
    already does something, explain what the custom implementation adds. Never add AI or other
    technology just to make the project look impressive.
 
-## Phase workflow (user instruction, 2026-12-07)
+## Phase workflow (user instructions, 2026-12-07)
 
 Follow these steps for every phase:
 
@@ -65,12 +65,24 @@ Follow these steps for every phase:
 2. Write the code with **pytest** tests on sample data (public datasets plus small fixtures).
 3. Run the tests and fix errors until **all pass**.
 4. Update the phase status in `documentation/project-plan.md` and `README.md`.
-5. Commit to git with a clear message. A repo-local git identity is configured. Never push
-   unless asked.
+5. Commit, following the git rules below.
 6. Explain what was built in simple words, then ask **3 team-lead questions**. Wait for the
    answers before starting the next phase.
 
 **Never claim something works unless the tests passed. Never mark VM-dependent work as done.**
+
+## Git rules (user instructions, 2026-12-07)
+
+- **Commit after every working step, once its tests pass.** Use a clear message that says what
+  changed, for example "Add parser for Windows 4625/4624 events". Prefer small, frequent commits.
+- **Push to GitHub at the end of every session.**
+  - The remote `origin` is the **private** repository
+    https://github.com/audiosiraj/enterprise-soc-threat-detection-platform.
+  - Never make it public unless the user asks.
+- **Never commit secrets, raw datasets or broken code.** Before every commit, run the full
+  test suite and review `git diff --cached`.
+- The repo-local git identity (`audiosiraj <sirajaudio0786@gmail.com>`) is already configured.
+  Git Credential Manager holds the GitHub sign-in.
 
 ## Roadmap order
 
@@ -153,8 +165,13 @@ Full details are in project plan section 7.
   EVTX exports, fixtures), not only from Wazuh alerts.
 - **Lab safety.** Attack simulations run only inside the isolated lab, with a VM snapshot taken
   first. Never use real malicious infrastructure, and never use the university or home network.
-- **Repository hygiene.** Never commit credentials, keys, Wazuh install or password files,
-  personal data, or raw or confidential logs. Sanitise any sample data before committing it.
+- **Repository hygiene.** Never commit:
+  - credentials, keys, or Wazuh install and password files
+  - personal data
+  - raw or confidential logs, or raw third-party datasets
+  - broken code
+
+  Sanitise any sample data before committing it.
 - **AI guardrails (spec Part 7).**
   - The AI assistant assists only; deterministic detection stays the source of truth.
   - Logs never go to an external AI service without the user's explicit authorisation. Provide a
