@@ -148,6 +148,7 @@ class SuspiciousPowerShellCommand(Rule):
         "alert."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Execution"
     mitre = ("T1059.001", "T1027.010", "T1105", "T1564.003")
     base_severity = "medium"
     expected_result = (
@@ -253,6 +254,7 @@ class SuspiciousScriptBlock(Rule):
         "decoded it, so encoding on the command line does not hide it."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Execution"
     mitre = ("T1059.001", "T1105", "T1140")
     base_severity = "high"
     expected_result = "One alert per matching script block, with the URL when one is present."
@@ -331,6 +333,7 @@ class OfficeSpawnsInterpreter(Rule):
         "rundll32 or regsvr32: the usual result of a malicious macro or document exploit."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Execution"
     mitre = (
         "T1204.002",
         "T1059",

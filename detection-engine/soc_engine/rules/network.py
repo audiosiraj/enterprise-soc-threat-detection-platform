@@ -73,6 +73,7 @@ class Beaconing(Rule):
         "on web ports and T1071.004 on port 53; on other ports the protocol is unknown, so no "
         "technique is mapped."
     )
+    tactic = "Command and Control"
     mitre = ("T1071.001", "T1071.004")
     base_severity = "medium"
     expected_result = (
@@ -185,6 +186,7 @@ class InterpreterNetworkActivity(Rule):
         "DNS name is outside the organisation, low when all of them are internal."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Command and Control"
     mitre = ("T1059", "T1059.001", "T1105", "T1218.005", "T1218.010", "T1218.011")
     base_severity = "medium"
     expected_result = (
@@ -266,6 +268,7 @@ class PortScan(Rule):
         "when the number of different destination ports reaches the threshold inside the "
         "window: this host scanned another one, or was scanned by it."
     )
+    tactic = "Discovery"
     mitre = ("T1046",)
     base_severity = "medium"
     expected_result = "One alert per scanning burst, with the number of ports and the processes."

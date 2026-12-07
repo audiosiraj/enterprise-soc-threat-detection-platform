@@ -95,6 +95,7 @@ class BruteForce(Rule):
         "name). Fire when the count reaches the threshold inside the window; a continuing "
         "attack stays one alert. The alert lists the failure reasons from SubStatus."
     )
+    tactic = "Credential Access"
     mitre = ("T1110.001",)
     base_severity = "medium"
     expected_result = (
@@ -170,6 +171,7 @@ class PasswordSpray(Rule):
         "number of accounts reaches the threshold inside the window: one or two guesses for "
         "many accounts avoids account lockout, which is how password spraying works."
     )
+    tactic = "Credential Access"
     mitre = ("T1110.003",)
     base_severity = "medium"
     expected_result = (
@@ -248,6 +250,7 @@ class SuccessAfterFailures(Rule):
         "are not reused, so a burst of follow-up logons gives one alert. The account is "
         "classed as local or domain from its domain name."
     )
+    tactic = "Initial Access"
     mitre = ("T1110.001", "T1078", "T1078.002", "T1078.003")
     base_severity = "high"
     expected_result = (

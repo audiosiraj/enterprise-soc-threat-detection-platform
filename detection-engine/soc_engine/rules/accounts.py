@@ -87,6 +87,7 @@ class PrivilegedGroupMemberAdded(Rule):
         "member is the Guest account, a service identity or a broad group such as Everyone."
     )
     threshold = "None: one matching event is enough"
+    tactic = "Privilege Escalation"
     mitre = ("T1098",)
     base_severity = "high"
     expected_result = (
@@ -158,6 +159,7 @@ class NewAccountMadePrivileged(Rule):
         "PY-ACCT-001) within the window. Maps T1136.001 for a local account, T1136.002 for a "
         "domain account (told apart by the account's domain name), plus T1098."
     )
+    tactic = "Persistence"
     mitre = ("T1136", "T1136.001", "T1136.002", "T1098")
     base_severity = "high"
     expected_result = (

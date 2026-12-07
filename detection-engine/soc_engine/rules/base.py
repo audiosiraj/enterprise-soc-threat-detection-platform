@@ -50,6 +50,19 @@ TECHNIQUES = {
     "T1564.003": "Hide Artifacts: Hidden Window",
 }
 
+# ATT&CK v20.1 tactics a rule can belong to: its stage in an attack. Listed in the order an
+# intrusion usually moves through them (scenario 6), which is NOT ATT&CK's matrix order:
+# guessing passwords from outside comes before the first successful logon.
+TACTICS = (
+    "Credential Access",
+    "Initial Access",
+    "Execution",
+    "Persistence",
+    "Privilege Escalation",
+    "Discovery",
+    "Command and Control",
+)
+
 
 def iso_utc(moment: datetime) -> str:
     """2026-01-05 09:00:00+00:00 -> "2026-01-05T09:00:00Z"."""
@@ -66,6 +79,7 @@ class Alert:
     summary: str  # one line an analyst can read in a queue
     reasons: tuple[str, ...]  # each condition that matched, in plain words
     mitre: tuple[str, ...]  # techniques THIS alert's evidence supports
+    tactic: str  # the rule's attack stage (one of TACTICS); Phase 4 orders incidents by it
     base_severity: str  # the rule's starting point; Phase 5 scores the final severity
     entities: dict[str, str]  # who and what is involved: user, src_ip, process, task, ...
     evidence: tuple[NormalisedEvent, ...]  # the triggering events, oldest first
@@ -90,6 +104,7 @@ class Alert:
             "summary": self.summary,
             "reasons": list(self.reasons),
             "mitre": list(self.mitre),
+            "tactic": self.tactic,
             "base_severity": self.base_severity,
             "entities": dict(self.entities),
             "evidence": [event.raw_ref for event in self.evidence],
@@ -114,6 +129,7 @@ class Rule:
     condition: str
     threshold: str
     mitre: tuple[str, ...]  # every technique this rule can map
+    tactic: str  # the attack stage the rule most likely shows (one of TACTICS)
     base_severity: str
     expected_result: str
     false_positives: str
@@ -145,6 +161,8 @@ class Rule:
         unknown = [technique for technique in techniques if technique not in self.mitre]
         if unknown:
             raise ValueError(f"{self.rule_id}: {unknown} is not in the rule's register entry")
+        if self.tactic not in TACTICS:
+            raise ValueError(f"{self.rule_id}: unknown tactic {self.tactic!r}")
         severity = severity or self.base_severity
         if severity not in SEVERITIES:
             raise ValueError(f"{self.rule_id}: unknown severity {severity!r}")
@@ -155,6 +173,7 @@ class Rule:
             summary=summary,
             reasons=tuple(reasons),
             mitre=techniques,
+            tactic=self.tactic,
             base_severity=severity,
             entities={key: str(value) for key, value in entities.items() if value not in (None, "")},
             evidence=ordered,
