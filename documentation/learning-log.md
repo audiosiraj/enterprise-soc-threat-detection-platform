@@ -140,3 +140,29 @@ Also changed: every rule now has a base confidence (how specific its signal is).
    PY-ACCT-001. How do you decide which tactic a technique shows in a given incident?
 3. The coverage layer colours T1110.001 with 3 detection layers. Does that mean you will catch
    every password-guessing attack? Name two variants the rules would miss.
+
+---
+
+## Phase 7: threat intelligence enrichment (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/threatintel/indicators.py`: finds IPs, domains, URLs and file hashes in each
+   alert's evidence, normalises them, and says what each one is (private, documentation, public).
+2. `soc_engine/threatintel/feeds.py`: loads the offline feeds in `threat-intelligence/feeds.yml`
+   (CSV IOC list, pinned plain snapshots) and matches exactly, by parent domain or by network.
+3. `soc_engine/threatintel/enrich.py`: one enrichment per indicator with its sightings and
+   matches; active matches become the severity engine's threat-intelligence factor.
+4. `soc_engine/threatintel/online.py`, `cache.py`: optional AbuseIPDB and VirusTotal lookups,
+   off by default, public indicators only, rate-limited, capped per run and cached for a day.
+5. `soc_engine/threatintel/__main__.py`, `tests/test_threatintel.py`, `threat-intelligence/`:
+   the CLI, 86 tests with a fake network, and the planted TEST indicator list.
+
+**Team-lead questions (unanswered)**
+
+1. 203.0.113.80 is on a feed as command-and-control. Is that enough to block it at the
+   firewall? What would you check first, and what could go wrong if you block it?
+2. The feed entry for 203.0.113.50 expired in 2025. Why do IP indicators need an expiry date,
+   and why is expiry judged on the day of the activity rather than today?
+3. Why does the engine never send private IPs, internal names or URLs to VirusTotal, even
+   with --online? What does a single lookup reveal to the provider?
