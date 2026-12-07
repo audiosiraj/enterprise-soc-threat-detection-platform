@@ -143,6 +143,32 @@ Also changed: every rule now has a base confidence (how specific its signal is).
 
 ---
 
+## Phase 9: incident report generator (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/reports/markdown.py`: makes log text safe in Markdown: shortens it, shows
+   invisible and right-to-left characters, defangs URLs and escapes every punctuation character.
+2. `soc_engine/reports/content.py`: runs every phase for each incident (`investigate`) and builds
+   the report data: the 12 Module 6 fields, findings, response steps and a pending conclusion.
+3. `soc_engine/reports/render.py`, `templates/incident-report.md.j2`: the Jinja2 template, set up
+   to escape every value, and the check that no required field is missing or empty.
+4. `soc_engine/reports/__main__.py`: the CLI; writes reports to the git-ignored
+   `investigation-reports/generated/` and records an analyst's conclusion when given.
+5. `tests/test_reports.py`, `investigation-reports/examples/`: 47 tests (including a hostile
+   command line and a right-to-left task name) and the two scenario 6 example reports.
+
+**Team-lead questions (unanswered)**
+
+1. Read the scenario 6 example report. Write its analyst conclusion yourself: which verdict,
+   which decision, and which three pieces of evidence does your decision rest on?
+2. A task name in a log contains U+202E and a command line contains `[click](http://...)`.
+   What could each do in a report a manager opens, and how does the report stop it?
+3. carol's Run key incident is P2 with confidence low and the engine says "undetermined".
+   What would you check before closing or escalating it, and who would you contact?
+
+---
+
 ## Phase 8: false-positive analyser (2026-12-07)
 
 **What the new files do**

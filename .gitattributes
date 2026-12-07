@@ -12,6 +12,7 @@
 *.toml  text eol=lf
 *.txt   text eol=lf
 *.md    text eol=lf
+*.j2    text eol=lf
 # PowerShell scripts run on Windows
 *.ps1   text eol=crlf
 *.psm1  text eol=crlf

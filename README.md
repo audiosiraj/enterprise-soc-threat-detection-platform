@@ -32,7 +32,8 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 6 | Software | MITRE ATT&CK mapper: evidence per mapping, Navigator layers ([notes](detection-engine/README.md)) | ✅ Done (ATT&CK v20.1) |
 | 7 | Software | Threat intelligence: offline IOC feeds with expiry, optional cached online lookups ([notes](detection-engine/README.md)) | ✅ Done (offline, test IOCs) |
 | 8 | Software | False-positive analyser: allowlist with expiry, baseline, tuning records ([notes](detection-engine/README.md)) | ✅ Done (synthetic data) |
-| 9–12 | Software | Reports, AI assistant, dry-run playbooks, Streamlit dashboard | ⬜ Not started |
+| 9 | Software | Incident reports: every Module 6 field, escaped log text ([example](investigation-reports/examples/INC-20260112-bf6c1137.md)) | ✅ Done (synthetic and public data) |
+| 10–12 | Software | AI assistant, dry-run playbooks, Streamlit dashboard | ⬜ Not started |
 | 13–21 | Lab | VM lab, Wazuh, endpoint telemetry, rule validation, attack simulations, live response, re-testing on our own logs | ⬜ Later |
 | 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
 
