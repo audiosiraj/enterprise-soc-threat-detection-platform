@@ -114,3 +114,29 @@ Also changed: every rule now has a base confidence (how specific its signal is).
    you escalate at once? What would you check first to confirm or dismiss it?
 3. Why keep severity and confidence as two scores instead of one risk number? Give an example
    where a single number would mislead the analyst.
+
+---
+
+## Phase 6: MITRE ATT&CK mapper (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/mitre/attack.py`: reads the pinned ATT&CK v20.1 STIX bundle, extracts the small
+   committed subset, and serves techniques and tactics (names, parents, matrix order) offline.
+2. `soc_engine/mitre/mapper.py`: a reviewed rationale and tactic per (rule, technique); maps
+   alerts and incidents to techniques, each citing the alert's reasons and evidence events.
+3. `soc_engine/mitre/coverage.py`: reads Python, Wazuh and Sigma ATT&CK tags, checks them all
+   against the pinned data, and counts which detection layers cover each technique.
+4. `soc_engine/mitre/navigator.py`, `build.py`, `__main__.py`: Navigator 4.5 coverage and
+   incident layers with offline validation, the regeneration tool, and the mapping CLI.
+5. `tests/test_mitre.py`, `mitre-attack/*.json`: catalogue, subset staleness, mapping checks
+   (including broken examples), scenario 6, public files, layers and CLI.
+
+**Team-lead questions (unanswered)**
+
+1. PY-NET-001 maps beaconing on port 443 to T1071.001 (Web Protocols). What would you need to
+   confirm that mapping, and why is "connected to an external IP" alone not T1071?
+2. T1098 appears under Persistence for PY-ACCT-002 but under Privilege Escalation for
+   PY-ACCT-001. How do you decide which tactic a technique shows in a given incident?
+3. The coverage layer colours T1110.001 with 3 detection layers. Does that mean you will catch
+   every password-guessing attack? Name two variants the rules would miss.
