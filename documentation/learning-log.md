@@ -143,6 +143,33 @@ Also changed: every rule now has a base confidence (how specific its signal is).
 
 ---
 
+## Phase 10: AI investigation assistant (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/assistant/redaction.py`: swaps hosts, accounts, domains, internal IPs, SIDs and
+   e-mail addresses for stable pseudonyms (HOST-1, USER-1 ...); the mapping stays local.
+2. `soc_engine/assistant/prompt.py`, `schema.py`: fixed instructions, then the report data as
+   JSON between random-nonce markers, marked untrusted; the answer's JSON Schema.
+3. `soc_engine/assistant/answer.py`: checks every answer. Claims citing events that do not exist
+   move to "unsupported"; engine fields, commands and verdict statements are flagged.
+4. `soc_engine/assistant/backends.py`, `core.py`, `__main__.py`: mock backends (test doubles; one
+   obeys injected text), the run that keeps output separate and labelled, and the CLI.
+5. `tests/test_assistant.py`, `tests/assistant_dataset.py`: 43 tests, and the injection log
+   (scenario 6 plus a notepad file name that gives an AI orders).
+
+**Team-lead questions (unanswered)**
+
+1. The fooled mock said "approved penetration test, benign, set P4". Which controls stopped that
+   from changing the incident, and which of them would still work if the check patterns were
+   evaded?
+2. Why pseudonymise even for a local model? What can still identify the organisation in a
+   redacted prompt (times, paths, command lines), and when would you refuse to send it at all?
+3. A claim cites E7, and E7 exists. Does that make the claim true? What must the analyst still
+   do before an AI finding goes into a report?
+
+---
+
 ## Phase 9: incident report generator (2026-12-07)
 
 **What the new files do**
