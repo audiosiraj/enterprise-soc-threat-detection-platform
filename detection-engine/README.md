@@ -217,3 +217,26 @@ The project's independent Python detection engine. Run the commands from this fo
 - CLI: `..\.venv\Scripts\python.exe -m soc_engine.response dry-run FILE... --requested-by NAME [--approvals FILE]`,
   plus `playbooks` and `verify`. Controls and limitations:
   [incident-response/README.md](../incident-response/README.md).
+
+## Phase 12: read-only SOC dashboard (`soc_engine.dashboard`)
+
+- Start: `..\.venv\Scripts\python.exe -m soc_engine.dashboard [FILE...]` in `detection-engine`, then
+  open http://localhost:8501 on the same computer. FILE adds your own logs (one environment) next
+  to the synthetic samples and the downloaded public datasets.
+- `data.py`: the engine's results as table rows:
+  - events by log source, alerts by severity, incidents by priority;
+  - failed logons (4625) by account, source and SubStatus;
+  - process, persistence and network alerts;
+  - incidents with timelines, score factors, false-positive decisions and threat intelligence;
+  - ATT&CK techniques with their evidence.
+- `app.py`: shows those rows in six tabs.
+  - **Read-only:** no buttons, forms or uploads, and nothing imported from `soc_engine.response`.
+  - **Text only:** log values appear only in tables and plain text. Headings and captions take
+    fixed text, and a test checks every call.
+- **Localhost only.** A live check found it listening on 127.0.0.1:8501 only and refused on the
+  network address. It opens no browser, shows no e-mail prompt, sends no usage statistics and
+  has no Deploy button. The settings are in `.streamlit/config.toml`, and the launcher also
+  passes them on the command line.
+- **Charts.** Each chart has one series in the theme's first chart colour and a table view. The
+  light and dark palettes in `config.toml` passed a colour-blind-safety check against
+  Streamlit's light and dark backgrounds.

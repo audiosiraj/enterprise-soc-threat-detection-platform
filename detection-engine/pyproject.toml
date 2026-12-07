@@ -6,6 +6,10 @@ description = "Independent Python detection engine for the enterprise mini-SOC p
 requires-python = ">=3.12"
 dependencies = ["python-evtx==0.8.1", "PyYAML==6.0.4", "Jinja2==3.1.6"]
 
+[project.optional-dependencies]
+# Only the read-only dashboard (Phase 12) needs these: pip install .[dashboard]
+dashboard = ["streamlit==1.68.0", "altair==6.4.0"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Lets the tests import soc_engine without installing the project.

@@ -80,3 +80,6 @@ ai-investigation/output/
 
 # Response audit log (Phase 11): holds incident data. Check it with: python -m soc_engine.response verify
 incident-response/audit/
+
+# Streamlit secrets (Phase 12): the dashboard needs none; never commit one
+.streamlit/secrets.toml

@@ -1,0 +1,30 @@
+# Streamlit settings for the read-only SOC dashboard (Phase 12).
+# Streamlit reads this file when it is started from the detection-engine folder.
+# python -m soc_engine.dashboard also passes the server, browser, client and runner settings
+# on the command line, so they hold from any folder.
+
+[server]
+address = "localhost"        # listen on this computer only, never on the network
+headless = true              # open no browser window and ask for no e-mail address
+showEmailPrompt = false
+runOnSave = false
+enableStaticServing = false  # serve no files from a static/ folder
+
+[browser]
+gatherUsageStats = false     # send no usage statistics to Streamlit
+
+[client]
+toolbarMode = "viewer"       # hide developer options such as Deploy and Clear cache
+
+[runner]
+magicEnabled = false         # a bare value in app.py is never written to the page
+
+# Chart colours, one set per theme: a colour-blind-safe categorical palette, checked with a
+# palette validator (lightness band, chroma, colour-vision-deficiency separation, contrast)
+# against Streamlit's own surfaces, #ffffff (light) and #171614 (dark). Every hard check passes
+# in both modes. The charts use only the first colour, and each one has a table view.
+[theme.light]
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+[theme.dark]
+chartCategoricalColors = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]

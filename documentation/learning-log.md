@@ -143,6 +143,36 @@ Also changed: every rule now has a base confidence (how specific its signal is).
 
 ---
 
+## Phase 12: read-only SOC dashboard (2026-12-07)
+
+**What the new files do**
+
+1. `soc_engine/dashboard/data.py`: runs the engine on a dataset and turns the results into table
+   rows: counts, failed logons by account and SubStatus, alerts, incidents, timelines, score
+   factors, false-positive decisions, threat intelligence and ATT&CK techniques.
+2. `soc_engine/dashboard/app.py`: the Streamlit page, with six tabs. It is read-only, and it shows
+   log values only in tables and plain text, never as Markdown or HTML.
+3. `soc_engine/dashboard/__main__.py`: the launcher. It binds to localhost, opens no browser,
+   shows no e-mail prompt, sends no usage statistics, and passes your own log files to the page.
+4. `.streamlit/config.toml`: the same safety settings, plus checked chart colours for the light
+   and dark themes.
+5. `tests/test_dashboard.py`: 23 tests. They cover the data functions, the app run without a
+   browser on samples and public data, a hostile log value, static read-only checks, the config
+   and the launcher.
+
+**Team-lead questions (unanswered)**
+
+1. On the review day the dashboard shows "P1 and P2 incidents: 3", but the false-positive review
+   downscored two of those three. What do you say about them at the shift handover, and what
+   must happen before they are closed?
+2. A log contains a host name with Markdown and HTML in it. Why does that matter for a SOC
+   dashboard, and what could an attacker gain if the dashboard rendered it?
+3. Why does the dashboard listen on localhost only, and why does it have no "isolate host"
+   button although the playbooks exist? Where does that action happen instead, and who approves
+   it?
+
+---
+
 ## Phase 11: response playbooks and dry-run automation (2026-12-07)
 
 **What the new files do**
