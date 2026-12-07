@@ -1,0 +1,26 @@
+title: Successful Logon After a Brute-Force Burst
+id: c57f1316-a59f-45c2-92fa-76614c7a44c8
+status: experimental
+description: |
+    A brute-force burst (soc_brute_force_burst) followed by a successful logon for the same account
+    from the same source within 10 minutes: the guessing may have worked.
+    Pending lab validation (Phase 17). Python counterpart: PY-AUTH-003.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+    - attack.initial-access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - soc_brute_force_burst
+        - soc_successful_logon
+    group-by:
+        - TargetUserName
+        - IpAddress
+    timespan: 10m
+falsepositives:
+    - A user who mistyped the password several times and then got it right
+level: high

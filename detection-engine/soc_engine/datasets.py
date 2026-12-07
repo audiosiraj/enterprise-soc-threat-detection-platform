@@ -29,6 +29,13 @@ SOURCES = {
         "d9d40ef123d2c87d5d3df28c96bcab4f0faccc87",
         "MIT",
     ),
+    # The commit tagged v4.14.11. Wazuh's built-in Windows rules: the offline checks of our
+    # custom Wazuh rules need them as parents (see soc_engine/rulesets/wazuh.py).
+    "wazuh": (
+        "wazuh/wazuh",
+        "8305693956b88042917970c8d22b1277d41865cf",
+        "GPL-2.0",
+    ),
 }
 
 
@@ -90,6 +97,24 @@ MANIFEST = (
 )
 
 
+# Wazuh 4.14.11's Windows rule files, in the order Wazuh loads them (file names sort that way).
+WAZUH_RULESET = tuple(
+    DatasetFile("wazuh", f"ruleset/rules/{name}", sha256)
+    for name, sha256 in (
+        ("0575-win-base_rules.xml", "8dade6bd635f7b701878c6b31bc07d1b99169bdd66f106d665252309bd67843f"),
+        ("0580-win-security_rules.xml", "134ee598dd7897f3f3a056272c13bafe9ab6b69620b272cab292b9853f7a5602"),
+        ("0590-win-system_rules.xml", "016986ca249c8b73b4f553013140fe62b847fb14c080d0a45ba9dcad448f6664"),
+        ("0595-win-sysmon_rules.xml", "29f3cd9499cb1e6a732e5d5755cad87df3e3b6fe2442a990c5e591360202dfc5"),
+        ("0800-sysmon_id_1.xml", "d478d50a55f9d12381ecdfd61d76c676c2fa289d4e7a4b7edd6830526386bf44"),
+        ("0810-sysmon_id_3.xml", "4c9d45a9a8581b1089638009ca58c8bb7291484a94cc4c14d42d98b8d6878cce"),
+        ("0830-sysmon_id_11.xml", "ee76389c429df9e70f01f4c05ed11b07292340665ce651d19d6e6eadb77ee77b"),
+        ("0860-sysmon_id_13.xml", "6c44c2dd039f3669b36184661a54268aec6d900b75fb30c119d8d26f1a770748"),
+        ("0915-win-powershell_rules.xml", "b358b3c4dd597fde075e7749401feff78728431f9e24c77a3c01399cac10739f"),
+    )
+)
+ALL_DOWNLOADS = MANIFEST + WAZUH_RULESET  # + on tuples joins them
+
+
 def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -118,7 +143,7 @@ def download(dataset: DatasetFile) -> None:
 
 def main() -> int:
     failures = 0
-    for dataset in MANIFEST:
+    for dataset in ALL_DOWNLOADS:
         name = f"{dataset.source}/{dataset.local_path.name}"
         if is_valid(dataset):
             print(f"ok (already present)   {name}")

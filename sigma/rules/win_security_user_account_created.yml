@@ -1,0 +1,22 @@
+title: User Account Created (Base Rule for the New-Privileged-Account Correlation)
+id: a71a846e-c929-42e7-a6fc-7ef42801b5e3
+name: soc_user_account_created
+status: experimental
+description: |
+    Base rule: a user account was created (4720).
+    Pending lab validation (Phase 17). Python counterpart: PY-ACCT-002.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.persistence
+    - attack.t1136
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4720
+    condition: selection
+falsepositives:
+    - Every approved new account (one event alone is not an alert)
+level: low

@@ -12,6 +12,8 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
   `tests/test_rules_engine.py::test_multi_stage_attack_every_stage_detected`. Phase 4 correlates the stages into one incident.
 - **Base severity** is each rule's starting point; Phase 5 calculates the final severity
   and confidence.
+- **Wazuh and Sigma versions** of these detections (pending lab validation) are in
+  [wazuh-sigma-register.md](wazuh-sigma-register.md).
 
 ## Summary
 

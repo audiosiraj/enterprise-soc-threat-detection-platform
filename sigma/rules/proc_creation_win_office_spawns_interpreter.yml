@@ -1,0 +1,42 @@
+title: Office Application Starts a Script Interpreter
+id: 5ae5c7e8-3e9c-4e35-a8b6-37b8290e5ea2
+status: experimental
+description: |
+    Word, Excel, PowerPoint, Outlook or another Office program starts PowerShell, cmd, a
+    script host or a proxy binary: typical of a malicious document's macro.
+    Pending lab validation (Phase 17). Python counterpart: PY-PS-003.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1059
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+            - '\outlook.exe'
+            - '\msaccess.exe'
+            - '\mspub.exe'
+            - '\onenote.exe'
+            - '\visio.exe'
+    selection_child:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\powershell_ise.exe'
+            - '\cmd.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - Office add-ins or document templates that legitimately start helpers (rare; allowlist them)
+level: high

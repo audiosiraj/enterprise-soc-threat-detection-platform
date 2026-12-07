@@ -1,0 +1,26 @@
+title: Brute Force - Failed Logons for One Account from One Source
+id: f6584992-4b9e-4b5f-8a32-e956e1f2dbcc
+name: soc_brute_force
+status: experimental
+description: |
+    5 or more failed logons for the same account from the same source address within 5 minutes.
+    Pending lab validation (Phase 17). Python counterpart: PY-AUTH-001.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - soc_failed_logon
+    group-by:
+        - TargetUserName
+        - IpAddress
+    timespan: 5m
+    condition:
+        gte: 5
+falsepositives:
+    - Services, scheduled tasks or mapped drives still using an old password
+    - Vulnerability scanners
+level: medium

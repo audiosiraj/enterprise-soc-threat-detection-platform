@@ -37,3 +37,20 @@ The project's independent Python detection engine. Run the commands from this fo
 - On the public files: 6 alerts, all expected (2 suspicious tasks, 1 logon-script value, 2
   admin-group additions, 1 PowerShell LDAP connection); every other rule stays quiet. Lab
   validation is still pending.
+
+## Phase 3: Wazuh and Sigma rules (`soc_engine.rulesets`)
+
+- **Pending lab validation (Phase 17):** none of these rules has run in Wazuh or a SIEM yet.
+- 30 Wazuh rules (IDs 100100–100152) in
+  [`wazuh/custom-rules/soc_custom_rules.xml`](../wazuh/custom-rules/soc_custom_rules.xml) and
+  23 Sigma rules in [`sigma/rules/`](../sigma/rules/), one or more per Python rule. Beaconing
+  (`PY-NET-001`) has none: neither format can measure jitter.
+- Offline checks: `sigma check --fail-on-issues`, a small model of Wazuh's rule tree (built-in
+  rules from Wazuh v4.14.11, downloaded by `python -m soc_engine.datasets`) and a Sigma
+  evaluator. Shared true-positive and benign samples in `tests/rule_samples.py` run through the
+  Python rules, the Wazuh model and the Sigma evaluator.
+- Register: `..\.venv\Scripts\python.exe -m soc_engine.rulesets.register` rewrites
+  [`test-results/wazuh-sigma-register.md`](../test-results/wazuh-sigma-register.md).
+- Limits: Wazuh rules that need earlier events (frequency, `if_matched_sid`) are only checked
+  for structure and thresholds; Wazuh rule 100152 joins on the creator's logon ID, not the new
+  account's SID.

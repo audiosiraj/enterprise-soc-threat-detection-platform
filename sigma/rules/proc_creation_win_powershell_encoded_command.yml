@@ -1,0 +1,38 @@
+title: PowerShell Started With an Encoded Command
+id: 5289d31f-e255-4023-829c-a59d0737127f
+status: experimental
+description: |
+    PowerShell started with -EncodedCommand, or any of its accepted short forms, with -, / or a
+    Unicode dash. The command is Base64, so its content is hidden from a quick look.
+    Pending lab validation (Phase 17). Python counterpart: PY-PS-001 (it also decodes the command).
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.stealth
+    - attack.t1027.010
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img_path:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\powershell_ise.exe'
+    selection_img_name:
+        OriginalFileName:
+            - 'PowerShell.EXE'
+            - 'pwsh.dll'
+    selection_parameter:
+        CommandLine|windash|contains:
+            - ' -e '
+            - ' -ec '
+            - ' -en '
+            - ' -enc '
+            - ' -enco'
+    condition: 1 of selection_img_* and selection_parameter
+falsepositives:
+    - Management tools (SCCM, Intune, monitoring agents) and installers that pass encoded commands
+level: medium

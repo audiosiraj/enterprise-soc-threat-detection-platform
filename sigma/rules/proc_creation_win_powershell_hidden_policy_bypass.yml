@@ -1,0 +1,35 @@
+title: PowerShell With a Hidden Window and the Execution Policy Switched Off
+id: 1be66cbb-db89-453d-87c2-108295c2af10
+status: experimental
+description: |
+    PowerShell started with -WindowStyle Hidden (or a short form) together with
+    -ExecutionPolicy Bypass or Unrestricted (or a short form).
+    Pending lab validation (Phase 17). Python counterpart: PY-PS-001.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.stealth
+    - attack.t1564.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img_path:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\powershell_ise.exe'
+    selection_img_name:
+        OriginalFileName:
+            - 'PowerShell.EXE'
+            - 'pwsh.dll'
+    selection_hidden:
+        CommandLine|re|i: '[-/–—―]w(i(n(d(o(w(s(t(y(l(e)?)?)?)?)?)?)?)?)?)?\s+["'']?hidden\b'
+    selection_bypass:
+        CommandLine|re|i: '[-/–—―](ep|ex(e(c(u(t(i(o(n(p(o(l(i(c(y)?)?)?)?)?)?)?)?)?)?)?)?)?)\s+["'']?(bypass|unrestricted)\b'
+    condition: 1 of selection_img_* and selection_hidden and selection_bypass
+falsepositives:
+    - Management agents and login scripts that run PowerShell silently
+level: medium

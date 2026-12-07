@@ -1,0 +1,33 @@
+title: Script Interpreter or Proxy Binary Makes a DNS Query
+id: c006488e-7d23-42ff-a25e-167c8aef09d6
+status: experimental
+description: |
+    PowerShell, a script host, mshta, rundll32, regsvr32 or certutil looked up a domain name
+    (Sysmon 22). The name shows where the program was about to connect.
+    Pending lab validation (Phase 17). Python counterpart: PY-NET-002.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\powershell_ise.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\certutil.exe'
+    condition: selection
+falsepositives:
+    - Admin scripts that resolve internal servers
+level: low

@@ -1,0 +1,33 @@
+title: New Account Added to a Privileged Group Within an Hour
+id: 93a3b01b-61bc-45fb-b806-7997c2982f5e
+status: experimental
+description: |
+    An account is created (4720) and then added to a privileged group within 60 minutes. The
+    alias joins the new account's SID (TargetSid in 4720) to the added member's SID (MemberSid
+    in the group events).
+    Pending lab validation (Phase 17). Python counterpart: PY-ACCT-002.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.privilege-escalation
+    - attack.t1098
+correlation:
+    type: temporal_ordered
+    # The group-addition rule is a detection in its own right (PY-ACCT-001), so it keeps
+    # generating its own alerts.
+    generate: true
+    rules:
+        - soc_user_account_created
+        - soc_privileged_group_member_added
+    aliases:
+        account_sid:
+            soc_user_account_created: TargetSid
+            soc_privileged_group_member_added: MemberSid
+    group-by:
+        - account_sid
+    timespan: 1h
+falsepositives:
+    - IT onboarding of a new administrator (check the change record)
+level: high
