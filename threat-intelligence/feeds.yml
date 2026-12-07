@@ -1,0 +1,35 @@
+# Offline threat-intelligence feeds (Phase 7), read by soc_engine.threatintel.
+# Paths are relative to this folder. Every feed file must sit inside it.
+#
+# Formats:
+#   csv    the project's own IOC list, header:
+#          indicator,type,verdict,category,confidence,first_seen,expires,description,reference
+#   plain  one indicator per line ("#" starts a comment); verdict, category, confidence and
+#          expires below apply to every line
+#
+# Settings: name, path, format, description, test (true = planted TEST indicators),
+# sha256 (pin of the file), retrieved, source, licence, and for plain feeds: verdict,
+# category, confidence, expires.
+
+feeds:
+  - name: local-test-iocs
+    path: feeds/local-test-iocs.csv
+    format: csv
+    test: true
+    description: >-
+      Planted TEST indicators that prove the enrichment path works. Documentation addresses
+      (RFC 5737) and reserved example names (RFC 2606) only: none of them is a real threat.
+
+  # A downloaded snapshot of a public plain-text blocklist. Snapshots are third-party data,
+  # so they live in snapshots/ (git-ignored). Check the provider's terms first.
+  # - name: example-blocklist
+  #   path: snapshots/example-blocklist.txt
+  #   format: plain
+  #   sha256: <SHA-256 of the downloaded file>
+  #   retrieved: 2026-12-07
+  #   source: <where it came from>
+  #   licence: <its licence>
+  #   verdict: malicious
+  #   category: botnet command-and-control
+  #   confidence: medium
+  #   expires: 2026-12-14

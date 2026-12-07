@@ -30,6 +30,9 @@ private/
 # Public datasets are downloaded per phase by detection-engine/scripts/download_datasets.py
 detection-engine/datasets/*
 !detection-engine/datasets/README.md
+# Threat intelligence: third-party feed snapshots and cached online lookups (Phase 7)
+threat-intelligence/snapshots/
+threat-intelligence/cache/
 **/output/raw/
 archives.json
 alerts.json
