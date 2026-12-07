@@ -731,7 +731,7 @@ Status key: ✅ Done (tests pass) · ⏳ In progress / next · ⬜ Not started
 | # | Track | Phase | Main outputs | Exit criteria (must be demonstrated) | Est. hours | Status |
 |---|---|---|---|---|---|---|
 | 0 | — | Planning & repository | Spec, CLAUDE.md, this plan, repo skeleton, private GitHub repo | Plan reviewed by you | 2 | ✅ Reviewed 2026-12-07 (order of work updated the same day) |
-| 1 | Software | Log parser & normaliser (Module 1) | Python environment, readers for EVTX and OTRF JSON datasets, normalised event schema, fixtures, dataset download script | All parser tests pass on fixtures **and** on real public dataset files | 8–12 | ⏳ In progress |
+| 1 | Software | Log parser & normaliser (Module 1) | Python environment, readers for EVTX and OTRF JSON datasets, normalised event schema, fixtures, dataset download script | All parser tests pass on fixtures **and** on real public dataset files | 8–12 | ✅ Done 2026-12-07 (78 tests pass, incl. 7 public files) |
 | 2 | Software | Detection rules engine (Module 2) | Rule framework and detections for **all six scenario behaviours**, detection register entries | Each detection has a true-positive and a benign test, passing on dataset samples or fixtures | 12–16 | ⬜ |
 | 3 | Software | Wazuh & Sigma rule authoring | Custom Wazuh XML rules (IDs 100000+) and Sigma YAML for each detection; offline syntax checks | XML well-formed and Sigma rules pass the Sigma CLI check; every rule marked **"pending lab validation"** until Phase 17 | 6–8 | ⬜ |
 | 4 | Software | Correlation engine (Module 3) | Alert grouping into incidents, sequence detection, timelines | A multi-stage dataset produces one incident with the correct timeline | 10–14 | ⬜ |
