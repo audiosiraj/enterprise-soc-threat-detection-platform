@@ -1,0 +1,27 @@
+title: Port Scan - One Source Reaches Many Ports on One Destination
+id: d7b4ce92-f493-4988-a9e7-a105dc5f8952
+status: experimental
+description: |
+    Connections from one source address to 15 or more different ports on one destination
+    within 60 seconds. Sysmon logs only connections that were made, so scans of closed ports
+    can stay invisible.
+    Pending lab validation (Phase 17). Python counterpart: PY-NET-003.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.discovery
+    - attack.t1046
+correlation:
+    type: value_count
+    rules:
+        - soc_network_connection
+    group-by:
+        - SourceIp
+        - DestinationIp
+    timespan: 60s
+    condition:
+        field: DestinationPort
+        gte: 15
+falsepositives:
+    - Vulnerability scanners and network monitoring tools
+level: medium

@@ -1,0 +1,27 @@
+title: Brute-Force Burst (Building Block for the Success-After-Brute-Force Rule)
+id: b419f77d-71ec-438b-81e7-0bab7cedb842
+name: soc_brute_force_burst
+status: experimental
+description: |
+    Building block: the same burst as soc_brute_force (5 or more failed logons for one account
+    from one source within 5 minutes). It is a separate rule because a correlation that references
+    a rule silences that rule (generate defaults to false); soc_brute_force must keep alerting.
+    Never alerts on its own. Pending lab validation (Phase 17). Python counterpart: PY-AUTH-003.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - soc_failed_logon
+    group-by:
+        - TargetUserName
+        - IpAddress
+    timespan: 5m
+    condition:
+        gte: 5
+falsepositives:
+    - Services, scheduled tasks or mapped drives still using an old password
+level: informational

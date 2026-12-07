@@ -1,0 +1,30 @@
+title: Suspicious Scheduled Task Created
+id: da842d64-0996-400f-b242-61d827cff368
+status: experimental
+description: |
+    A scheduled task was created (4698) whose action starts a shell or script interpreter, or
+    runs from a user-writable folder, or the task is hidden.
+    Pending lab validation (Phase 17). Python counterpart: PY-PERS-001 (it also flags tasks
+    created by a person under \Microsoft\ and raises SYSTEM tasks to high).
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    service: security
+detection:
+    selection_event:
+        EventID: 4698
+    selection_sign_interpreter:
+        TaskContent|re|i: '<(Command|Arguments)>[^<]{0,1000}?\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b'
+    selection_sign_folder:
+        TaskContent|re|i: '<(Command|Arguments)>[^<]{0,1000}?(\\(appdata|temp|tmp|users\\public|programdata|downloads)\\|%(temp|tmp|appdata|localappdata|public|programdata)%)'
+    selection_sign_hidden:
+        TaskContent|contains: '<Hidden>true</Hidden>'
+    condition: selection_event and 1 of selection_sign_*
+falsepositives:
+    - Software updaters and admin tasks that run scripts (check the creator and the action)
+level: medium

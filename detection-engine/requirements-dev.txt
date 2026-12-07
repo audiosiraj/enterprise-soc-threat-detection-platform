@@ -1,3 +1,7 @@
 # Development and test dependencies
 -r requirements.txt
 pytest==9.2.0
+# Phase 3: the official Sigma CLI check and the Sigma rule parser used by soc_engine.rulesets
+# (sigma check downloads MITRE ATT&CK data from GitHub once and caches it)
+sigma-cli==4.1.2
+pySigma==2.4.0

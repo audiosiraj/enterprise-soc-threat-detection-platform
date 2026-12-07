@@ -1,0 +1,22 @@
+title: Network Connection (Base Rule for the Port-Scan Correlation)
+id: c2b096a4-a01a-4039-84d4-fc4d3ae968aa
+name: soc_network_connection
+status: experimental
+description: |
+    Base rule for the port-scan correlation: any network connection recorded by Sysmon (3).
+    Pending lab validation (Phase 17). Python counterpart: PY-NET-003.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        DestinationPort|exists: true
+    condition: selection
+falsepositives:
+    - Every normal connection (one event alone is not an alert)
+level: low

@@ -1,0 +1,36 @@
+title: PowerShell Download Cradle in the Command Line
+id: 6e822f22-cbfa-4904-a2b5-a954c4c81500
+status: experimental
+description: |
+    PowerShell downloads content and runs it as code (a download method together with
+    Invoke-Expression) in its command line.
+    Pending lab validation (Phase 17). Python counterpart: PY-PS-001 (it also looks inside
+    encoded commands).
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img_path:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\powershell_ise.exe'
+    selection_img_name:
+        OriginalFileName:
+            - 'PowerShell.EXE'
+            - 'pwsh.dll'
+    selection_download:
+        CommandLine|re|i: 'downloadstring|downloadfile|downloaddata|net\.webclient|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer|\bwget\b|\bcurl\b'
+    selection_run:
+        CommandLine|re|i: '\biex\b|invoke-expression'
+    condition: 1 of selection_img_* and selection_download and selection_run
+falsepositives:
+    - Installer one-liners that download and run a vendor script (still worth reviewing)
+level: high

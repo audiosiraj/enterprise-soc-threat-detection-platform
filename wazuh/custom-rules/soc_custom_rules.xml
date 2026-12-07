@@ -1,0 +1,431 @@
+<!--
+  Custom Wazuh rules for the enterprise mini-SOC project (rule IDs 100100-100199).
+
+  STATUS: PENDING LAB VALIDATION (Phase 17). None of these rules has run in Wazuh yet.
+  Offline checks only (detection-engine/tests/test_wazuh_rules.py):
+    - the file is well-formed XML; IDs are unique and inside 100100-100199
+    - every parent rule exists in the pinned Wazuh 4.14.11 ruleset
+    - field regexes are tested on true-positive and benign samples
+    - a simplified model of Wazuh's rule tree checks that no built-in rule
+      catches the true-positive samples first
+  Each rule's <info> names its Python counterpart (PY-...) in the detection register.
+
+  Built for Wazuh 4.14.11. Facts checked in its source and ruleset:
+    - Sibling rules are tried highest level first. When levels are equal, the rule
+      loaded first wins, and custom rules load after the built-in ones.
+    - frequency="N" fires on the Nth matching event. Only events whose final
+      rule was the if_matched_sid rule are counted.
+    - Field names are matched case-insensitively.
+  Event values from the Windows eventchannel decoder carry doubled backslashes, so path
+  separators below are written as \\+ (one or more backslashes).
+
+  Levels follow the engine's severity bands: low 6, medium 10, high 12, critical 14.
+  Install (lab track): copy to /var/ossec/etc/rules/ on the manager, then test with wazuh-logtest.
+-->
+<group name="soc_project,pending_lab_validation,">
+
+  <!-- ============================================================ Scenario 1: brute force -->
+
+  <!-- 60122 = built-in "Logon Failure - Unknown user or bad password" (4625). -->
+  <rule id="100100" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>Brute force: 5 failed logons for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress) within 5 minutes</description>
+    <info type="text">PY-AUTH-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,scenario_1,</group>
+  </rule>
+
+  <!-- different_field: each counted event must name a different account than the others. -->
+  <rule id="100101" level="10" frequency="5" timeframe="600">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <different_field>win.eventdata.targetUserName</different_field>
+    <description>Password spray: failed logons for 5 different accounts from $(win.eventdata.ipAddress) within 10 minutes</description>
+    <info type="text">PY-AUTH-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,scenario_1,</group>
+  </rule>
+
+  <!-- 60106 = built-in "Windows Logon Success" (4624). The success must follow a 100100 alert
+       for the same account and source within 10 minutes. -->
+  <rule id="100102" level="12" timeframe="600">
+    <if_sid>60106</if_sid>
+    <if_matched_sid>100100</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>Successful logon for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress) after a brute-force burst</description>
+    <info type="text">PY-AUTH-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,scenario_1,</group>
+  </rule>
+
+  <!-- ============================================================ Scenario 2: PowerShell -->
+
+  <!-- 61603 = built-in "Sysmon - Event 1: Process creation". OriginalFileName also catches a
+       renamed powershell.exe. Accepted parameter prefixes: - / and the en, em and horizontal
+       bar dashes, which PowerShell also accepts. -->
+  <rule id="100110" level="10">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(*UTF)(?i)(\s|^)[\-/\x{2013}\x{2014}\x{2015}](e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s+["']?[A-Za-z0-9+/]{8,}</field>
+    <description>PowerShell started with an encoded command by $(win.eventdata.user)</description>
+    <info type="text">PY-PS-001 | Pending lab validation (Phase 17): not yet run in Wazuh. Wazuh cannot decode the Base64; the Python rule does.</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027.010</id>
+    </mitre>
+    <group>scenario_2,</group>
+  </rule>
+
+  <rule id="100111" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)downloadstring|downloadfile|downloaddata|net\.webclient|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer|\bwget\b|\bcurl\b</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\biex\b|invoke-expression</field>
+    <description>PowerShell download cradle: downloads content and runs it (command line)</description>
+    <info type="text">PY-PS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1105</id>
+    </mitre>
+    <group>scenario_2,</group>
+  </rule>
+
+  <rule id="100112" level="10">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(*UTF)(?i)[\-/\x{2013}\x{2014}\x{2015}]w(i(n(d(o(w(s(t(y(l(e)?)?)?)?)?)?)?)?)?)?\s+["']?hidden\b</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(*UTF)(?i)[\-/\x{2013}\x{2014}\x{2015}](ep|ex(e(c(u(t(i(o(n(p(o(l(i(c(y)?)?)?)?)?)?)?)?)?)?)?)?)?)\s+["']?(bypass|unrestricted)\b</field>
+    <description>PowerShell started with a hidden window and the execution policy switched off</description>
+    <info type="text">PY-PS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1564.003</id>
+    </mitre>
+    <group>scenario_2,</group>
+  </rule>
+
+  <!-- 91802 = built-in group rule for PowerShell 4104 script blocks. Level 12 puts these
+       rules ahead of the built-in 91809 (FromBase64String, level 10) and 91837 (IEX, level 4). -->
+  <rule id="100113" level="12">
+    <if_sid>91802</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)downloadstring|downloadfile|downloaddata|net\.webclient|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer|\bwget\b|\bcurl\b</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\biex\b|invoke-expression</field>
+    <description>PowerShell script block downloads content and runs it as code</description>
+    <info type="text">PY-PS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1105</id>
+    </mitre>
+    <group>scenario_2,</group>
+  </rule>
+
+  <rule id="100114" level="12">
+    <if_sid>91802</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)frombase64string</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\biex\b|invoke-expression</field>
+    <description>PowerShell script block decodes Base64 and runs the result as code</description>
+    <info type="text">PY-PS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1140</id>
+    </mitre>
+    <group>scenario_2,</group>
+  </rule>
+
+  <!-- 92047 = built-in "Office application started mshta.exe" (level 12, loaded first): it is
+       an extra parent so that mshta children still reach this rule. -->
+  <rule id="100115" level="12">
+    <if_sid>61603, 92047</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(winword|excel|powerpnt|outlook|msaccess|mspub|onenote|visio)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)\.exe$</field>
+    <description>Office application $(win.eventdata.parentImage) started an interpreter: $(win.eventdata.image)</description>
+    <info type="text">PY-PS-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1059</id>
+    </mitre>
+    <group>scenario_2,</group>
+  </rule>
+
+  <!-- ============================================================ Scenario 3: persistence -->
+
+  <!-- 60228 = built-in "A scheduled task was created" (4698). TaskContent holds the task XML.
+       Patterns avoid "<" (Wazuh's XML reader would need it escaped) and accept "&gt;" for
+       ">", because how the agent escapes TaskContent is unconfirmed until the lab.
+       ((?!/(Command|Arguments))[\s\S]) is "any character, but stop at the closing tag":
+       arguments may contain ">" themselves (cmd /c tasklist > file). -->
+  <rule id="100120" level="10">
+    <if_sid>60228</if_sid>
+    <field name="win.eventdata.taskContent" type="pcre2">(?i)(Command|Arguments)(>|.gt;)((?!/(Command|Arguments))[\s\S]){0,1000}?\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b</field>
+    <description>Scheduled task $(win.eventdata.taskName) runs a shell or script interpreter</description>
+    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <rule id="100121" level="10">
+    <if_sid>60228</if_sid>
+    <field name="win.eventdata.taskContent" type="pcre2">(?i)(Command|Arguments)(>|.gt;)((?!/(Command|Arguments))[\s\S]){0,1000}?(\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%)</field>
+    <description>Scheduled task $(win.eventdata.taskName) runs from a user-writable folder</description>
+    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <rule id="100122" level="10">
+    <if_sid>60228</if_sid>
+    <field name="win.eventdata.taskContent" type="pcre2">(?i)Hidden(>|.gt;)\s*true</field>
+    <description>Hidden scheduled task created: $(win.eventdata.taskName)</description>
+    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- Raises the three task rules above when the task runs as SYSTEM. The pattern starts at
+       Principal so that a trigger's UserId is not mistaken for the run-as account. -->
+  <rule id="100123" level="12">
+    <if_sid>100120, 100121, 100122</if_sid>
+    <field name="win.eventdata.taskContent" type="pcre2">(?i)Principal\b[^>]*(>|.gt;)[\s\S]{0,400}?UserId(>|.gt;)\s*(S-1-5-18|(NT AUTHORITY\\+)?SYSTEM)\b</field>
+    <description>Suspicious scheduled task $(win.eventdata.taskName) runs as SYSTEM</description>
+    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- 61615 = built-in "Sysmon - Event 13: RegistryEvent" (value set). -->
+  <rule id="100124" level="10">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Software\\+(WOW6432Node\\+)?Microsoft\\+Windows\\+CurrentVersion\\+(Run|RunOnce|RunOnceEx|Policies\\+Explorer\\+Run)\\+</field>
+    <description>Registry Run key value set by $(win.eventdata.image): $(win.eventdata.targetObject)</description>
+    <info type="text">PY-PERS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <rule id="100125" level="10">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Environment\\+UserInitMprLogonScript$</field>
+    <description>Logon script set in the registry by $(win.eventdata.image): $(win.eventdata.details)</description>
+    <info type="text">PY-PERS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1037.001</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- The negated field skips values set back to the Windows defaults. -->
+  <rule id="100126" level="10">
+    <if_sid>61615</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Microsoft\\+Windows NT\\+CurrentVersion\\+Winlogon\\+(Userinit|Shell)$</field>
+    <field name="win.eventdata.details" type="pcre2" negate="yes">(?i)^\s*(c:\\+windows\\+system32\\+userinit\.exe,?|explorer\.exe)\s*$</field>
+    <description>Winlogon Userinit or Shell value changed by $(win.eventdata.image): $(win.eventdata.details)</description>
+    <info type="text">PY-PERS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1547.004</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- Raises the three autostart rules when the value starts an interpreter, a script or a
+       program in a user-writable folder (the Python rule's "high" case). -->
+  <rule id="100127" level="12">
+    <if_sid>100124, 100125, 100126</if_sid>
+    <field name="win.eventdata.details" type="pcre2">(?i)\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%|\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%|\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b</field>
+    <description>Autostart registry value starts a script, an interpreter or a program in a user-writable folder: $(win.eventdata.details)</description>
+    <info type="text">PY-PERS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- 61613 = built-in "Sysmon - Event 11: FileCreate". -->
+  <rule id="100128" level="10">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+Start Menu\\+Programs\\+Startup\\+</field>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)\\+desktop\.ini$</field>
+    <description>File created in a Startup folder by $(win.eventdata.image): $(win.eventdata.targetFilename)</description>
+    <info type="text">PY-PERS-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <rule id="100129" level="12">
+    <if_sid>100128</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.(bat|cmd|com|exe|hta|js|jse|pif|ps1|scr|vbe|vbs|wsf)$</field>
+    <description>Script or program dropped in a Startup folder: $(win.eventdata.targetFilename)</description>
+    <info type="text">PY-PERS-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- 61138 = built-in "New Windows Service Created" (System 7045). -->
+  <rule id="100130" level="12">
+    <if_sid>61138</if_sid>
+    <field name="win.eventdata.imagePath" type="pcre2">(?i)\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%|\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%|\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b</field>
+    <description>Service $(win.eventdata.serviceName) installed with a suspicious command: $(win.eventdata.imagePath)</description>
+    <info type="text">PY-PERS-004 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- 60103 = built-in "Windows audit success event"; Wazuh 4.14.11 has no rule for 4697. -->
+  <rule id="100131" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4697$</field>
+    <field name="win.eventdata.serviceFileName" type="pcre2">(?i)\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%|\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%|\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b</field>
+    <description>Service $(win.eventdata.serviceName) installed with a suspicious command: $(win.eventdata.serviceFileName)</description>
+    <info type="text">PY-PERS-004 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>scenario_3,</group>
+  </rule>
+
+  <!-- ============================================================ Scenario 4: network -->
+  <!-- PY-NET-001 (beaconing) has no Wazuh rule: it needs the spread of the gaps between
+       connections (jitter), which Wazuh rules cannot calculate. -->
+
+  <!-- 61605 = built-in "Sysmon - Event 3: Network connection". PowerShell is mapped to
+       T1059.001. The other programs are Windows binaries that attackers misuse (mshta,
+       rundll32, regsvr32, certutil, wscript, cscript); the right technique depends on the
+       program, so those rules map none and the Python rule maps one per program.
+       100140 hangs under the built-in 92101 ("Powershell process communicating over TCP"),
+       so the built-in 92102 (RPC) and 92103 (LDAP) alerts, loaded first at the same level,
+       keep priority. PowerShell over UDP is not covered. -->
+  <rule id="100140" level="6">
+    <if_sid>92101</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh|powershell_ise)\.exe$</field>
+    <field name="win.eventdata.initiated">^true$</field>
+    <description>PowerShell connected to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
+    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>scenario_4,</group>
+  </rule>
+
+  <rule id="100141" level="6">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$</field>
+    <field name="win.eventdata.initiated">^true$</field>
+    <description>$(win.eventdata.image) connected to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
+    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <group>scenario_4,</group>
+  </rule>
+
+  <!-- Raises both connection rules when the destination is not a private or local address. -->
+  <rule id="100142" level="10">
+    <if_sid>100140, 100141</if_sid>
+    <field name="win.eventdata.destinationIp" type="pcre2" negate="yes">^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)|^(::1$|fe80:|f[cd][0-9a-f]{2}:)</field>
+    <description>$(win.eventdata.image) connected to an external address: $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
+    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <group>scenario_4,</group>
+  </rule>
+
+  <!-- 61650 = built-in "Sysmon - Event 22: DNS Query event". -->
+  <rule id="100143" level="6">
+    <if_sid>61650</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh|powershell_ise)\.exe$</field>
+    <description>PowerShell looked up $(win.eventdata.queryName)</description>
+    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>scenario_4,</group>
+  </rule>
+
+  <rule id="100144" level="6">
+    <if_sid>61650</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$</field>
+    <description>$(win.eventdata.image) looked up $(win.eventdata.queryName)</description>
+    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <group>scenario_4,</group>
+  </rule>
+
+  <!-- Counts only Sysmon 3 events whose final rule is 61605; connections caught by a more
+       specific rule are not counted (check with wazuh-logtest in Phase 17). -->
+  <rule id="100145" level="10" frequency="15" timeframe="60">
+    <if_matched_sid>61605</if_matched_sid>
+    <same_field>win.eventdata.sourceIp</same_field>
+    <same_field>win.eventdata.destinationIp</same_field>
+    <different_field>win.eventdata.destinationPort</different_field>
+    <description>Port scan: $(win.eventdata.sourceIp) reached 15 different ports on $(win.eventdata.destinationIp) within 60 seconds</description>
+    <info type="text">PY-NET-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>scenario_4,</group>
+  </rule>
+
+  <!-- ============================================================ Scenario 5: accounts -->
+
+  <!-- Parents: 60141 (4728), 60144 (4732) and 60151 (4756) "member added", plus the built-in
+       60154 "Administrators Group Changed" and 60159 "Domain Admins Group Changed" (level 12,
+       loaded first), so these additions still reach this rule. -->
+  <rule id="100150" level="12">
+    <if_sid>60141, 60144, 60151, 60154, 60159</if_sid>
+    <field name="win.eventdata.targetSid" type="pcre2">(?i)^S-1-5-32-(544|548|549|550|551|555|578|580)$|^S-1-5-21-\d+-\d+-\d+-(512|518|519|520)$</field>
+    <description>$(win.eventdata.memberName) ($(win.eventdata.memberSid)) added to privileged group $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <info type="text">PY-ACCT-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>scenario_5,</group>
+  </rule>
+
+  <!-- Well-known identities that never need admin rights, and the built-in Guest (RID 501). -->
+  <rule id="100151" level="14">
+    <if_sid>100150</if_sid>
+    <field name="win.eventdata.memberSid" type="pcre2">(?i)^S-1-1-0$|^S-1-5-(7|11|18|19|20)$|^S-1-5-32-545$|^S-1-5-21-\d+-\d+-\d+-501$</field>
+    <description>Well-known identity or Guest ($(win.eventdata.memberSid)) added to privileged group $(win.eventdata.targetUserName)</description>
+    <info type="text">PY-ACCT-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>scenario_5,</group>
+  </rule>
+
+  <!-- 60109 = built-in "User account enabled or created" (4720/4722). same_field can only join
+       fields that have the same name, so this rule joins on the actor's logon session
+       (subjectLogonId), not on the new account's SID as the Python rule does. -->
+  <rule id="100152" level="12" timeframe="3600">
+    <if_sid>100150, 100151</if_sid>
+    <if_matched_sid>60109</if_matched_sid>
+    <same_field>win.eventdata.subjectLogonId</same_field>
+    <description>Account created and added to privileged group $(win.eventdata.targetUserName) within an hour, in the same logon session</description>
+    <info type="text">PY-ACCT-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <mitre>
+      <id>T1136</id>
+      <id>T1098</id>
+    </mitre>
+    <group>scenario_5,</group>
+  </rule>
+
+</group>

@@ -1,0 +1,25 @@
+title: File Created in a Startup Folder
+id: 347a5ac8-3129-4215-88f9-1cb4d6ca0402
+status: experimental
+description: |
+    A file was created in a user's or the machine's Startup folder; Windows runs it at logon.
+    desktop.ini is ignored.
+    Pending lab validation (Phase 17). Python counterpart: PY-PERS-003 (it raises scripts and
+    programs to high).
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains: '\Start Menu\Programs\Startup\'
+    filter_main_desktop_ini:
+        TargetFilename|endswith: '\desktop.ini'
+    condition: selection and not filter_main_desktop_ini
+falsepositives:
+    - Software that adds its own shortcut to the Startup folder during installation
+level: medium

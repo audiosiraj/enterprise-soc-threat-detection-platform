@@ -1,0 +1,28 @@
+title: Service Installed With a Suspicious Command (Security 4697)
+id: 59b8f26f-d4ee-4634-85ca-caf8ed2d5e44
+status: experimental
+description: |
+    A new service (4697) whose command starts a shell or script interpreter, runs a script file,
+    or lives in a user-writable folder. 4697 also records who installed it.
+    Pending lab validation (Phase 17). Python counterpart: PY-PERS-004.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.persistence
+    - attack.t1543.003
+logsource:
+    product: windows
+    service: security
+detection:
+    selection_event:
+        EventID: 4697
+    selection_cmd_interpreter:
+        ServiceFileName|re|i: '\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%'
+    selection_cmd_folder:
+        ServiceFileName|re|i: '\\(appdata|temp|tmp|users\\public|programdata|downloads)\\|%(temp|tmp|appdata|localappdata|public|programdata)%'
+    selection_cmd_script:
+        ServiceFileName|re|i: '\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b'
+    condition: selection_event and 1 of selection_cmd_*
+falsepositives:
+    - Vendor services installed under ProgramData (check the signer and the installer)
+level: high

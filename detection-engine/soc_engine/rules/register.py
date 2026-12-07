@@ -57,8 +57,11 @@ def cell(text: object) -> str:
 
 def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
     """The whole register as Markdown. Deterministic: no dates, so it only changes with the code."""
+    dataset_sources = {item.source for item in MANIFEST}  # a set: each source once
     pins = "; ".join(
-        f"{repository} @ `{commit[:7]}` ({licence})" for repository, commit, licence in SOURCES.values()
+        f"{repository} @ `{commit[:7]}` ({licence})"
+        for name, (repository, commit, licence) in SOURCES.items()
+        if name in dataset_sources
     )
     lines = [
         "# Detection register: Python detection engine",
@@ -75,6 +78,8 @@ def render_register(rules: Sequence[Rule], results: dict[str, Counter]) -> str:
         f"  `tests/{CHAIN_TEST}`. Phase 4 correlates the stages into one incident.",
         "- **Base severity** is each rule's starting point; Phase 5 calculates the final severity",
         "  and confidence.",
+        "- **Wazuh and Sigma versions** of these detections (pending lab validation) are in",
+        "  [wazuh-sigma-register.md](wazuh-sigma-register.md).",
         "",
         "## Summary",
         "",

@@ -1,0 +1,29 @@
+title: Service Installed With a Suspicious Command (System 7045)
+id: 6075be7d-1ef0-46af-bd87-d5b25cdcb981
+status: experimental
+description: |
+    A new service (7045) whose command starts a shell or script interpreter, runs a script file,
+    or lives in a user-writable folder.
+    Pending lab validation (Phase 17). Python counterpart: PY-PERS-004.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.persistence
+    - attack.t1543.003
+logsource:
+    product: windows
+    service: system
+detection:
+    selection_event:
+        Provider_Name: 'Service Control Manager'
+        EventID: 7045
+    selection_cmd_interpreter:
+        ImagePath|re|i: '\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%'
+    selection_cmd_folder:
+        ImagePath|re|i: '\\(appdata|temp|tmp|users\\public|programdata|downloads)\\|%(temp|tmp|appdata|localappdata|public|programdata)%'
+    selection_cmd_script:
+        ImagePath|re|i: '\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b'
+    condition: selection_event and 1 of selection_cmd_*
+falsepositives:
+    - Vendor services installed under ProgramData (check the signer and the installer)
+level: high

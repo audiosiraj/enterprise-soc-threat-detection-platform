@@ -1,0 +1,31 @@
+title: PowerShell Script Block Downloads or Decodes Code and Runs It
+id: 3ef55dbb-bcb6-4433-90b6-dd72cac5ad1e
+status: experimental
+description: |
+    A logged PowerShell script block (4104) downloads content or decodes Base64, and runs the
+    result with Invoke-Expression. Script block logging shows the decoded script, so this also
+    catches cradles that were hidden in an encoded command.
+    Pending lab validation (Phase 17). Python counterpart: PY-PS-002.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command-and-control
+    - attack.t1105
+    - attack.stealth
+    - attack.t1140
+logsource:
+    product: windows
+    category: ps_script
+detection:
+    selection_get_download:
+        ScriptBlockText|re|i: 'downloadstring|downloadfile|downloaddata|net\.webclient|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer|\bwget\b|\bcurl\b'
+    selection_get_decode:
+        ScriptBlockText|contains: 'FromBase64String'
+    selection_run:
+        ScriptBlockText|re|i: '\biex\b|invoke-expression'
+    condition: 1 of selection_get_* and selection_run
+falsepositives:
+    - Admin scripts that download and run vendor installers (review the URL and the author)
+level: high

@@ -1,0 +1,29 @@
+title: Successful Logon (Base Rule for the Success-After-Failures Correlation)
+id: 45d4c101-8b74-4645-b429-dc07cde9e921
+name: soc_successful_logon
+status: experimental
+description: |
+    Base rule: a successful interactive, network, unlock, cleartext, RDP or cached logon (4624).
+    Pending lab validation (Phase 17). Python counterpart: PY-AUTH-003.
+author: enterprise-soc-threat-detection-platform
+date: 2026-12-07
+tags:
+    - attack.initial-access
+    - attack.t1078
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4624
+        LogonType:
+            - 2
+            - 3
+            - 7
+            - 8
+            - 10
+            - 11
+    condition: selection
+falsepositives:
+    - Every normal logon (one event alone is not an alert)
+level: low
