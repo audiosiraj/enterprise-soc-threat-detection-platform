@@ -1,0 +1,163 @@
+{#- Incident report (spec Module 6). Every {{ value }} passes through safe() (see
+    soc_engine/reports/markdown.py), so text from logs can never become Markdown or HTML.
+    Only Markdown objects, built by the report code on purpose, are written unescaped. -#}
+# Incident report {{ r.incident_id }}
+
+> Generated {{ r.generated_at }} by soc_engine from {{ v.sources }}. Deterministic: the same logs
+> give the same report. Text from logs is escaped and URLs are defanged (hxxp). The analyst
+> conclusion is a human decision.
+
+| Field | Value |
+|---|---|
+| Incident ID | {{ r.incident_id }} |
+| Incident title | {{ r.title }} |
+| Detection time | {{ r.detection_time }} (UTC; activity from {{ r.first_seen }} to {{ r.last_seen }}) |
+| Affected endpoint | {{ v.endpoints }} |
+| Affected user | {{ v.users }} |
+| Incident severity | {{ r.severity.band }} ({{ r.severity.points }}/100) |
+| Confidence level | {{ r.confidence.band }} ({{ r.confidence.points }}/100) |
+| Priority | {{ r.priority }}: {{ r.priority_meaning }} |
+| False-positive review | {{ r.false_positive_review.outcome }} |
+| Status | {{ r.status }} |
+
+## Summary
+
+{% for line in r.summary %}
+- {{ line }}
+{% endfor %}
+
+## Relevant security events
+
+{{ v.events_intro }}
+
+| Time (UTC) | Host | Event | What happened | Cited by | Evidence |
+|---|---|---|---|---|---|
+{% for e in v.events %}
+| {{ e.time }} | {{ e.host }} | {{ e.event }} | {{ e.description }} | {{ e.cited_by }} | {{ e.raw_ref }} |
+{% endfor %}
+
+## Investigation findings
+
+### Alerts
+
+{% for a in v.alerts %}
+**{{ a.title }}** ({{ a.context }})
+
+- {{ a.summary }}
+{% for reason in a.reasons %}
+- {{ reason }}
+{% endfor %}
+- Entities:
+{% for entity in a.entities %}
+  - {{ entity }}
+{% endfor %}
+
+{% endfor %}
+### How the alerts are linked
+
+{% for link in r.links %}
+- {{ link }}
+{% else %}
+- A single alert: nothing to link.
+{% endfor %}
+{% for sequence in r.sequences %}
+- Attack sequence: {{ sequence }}
+{% endfor %}
+
+### Threat intelligence
+
+{{ v.intel_intro }}
+{% if r.threat_intel %}
+
+| Indicator | Type | Verdict | What it is | Feed and lookup results | Seen in |
+|---|---|---|---|---|---|
+{% for row in r.threat_intel %}
+| {{ row.indicator }} | {{ row.kind }} | {{ row.verdict }} | {{ row.note }} | {{ row.matches | join("; ") }} | {{ row.seen_in }} |
+{% endfor %}
+{% endif %}
+
+### False-positive review
+
+Outcome: {{ r.false_positive_review.outcome }}.
+
+{% for alert in r.false_positive_review.alerts %}
+- {{ alert.ref }} {{ alert.rule_id }}: {{ alert.action }}{% if alert.reasons %}, because {{ alert.reasons | join("; ") }}{% endif %}
+
+{% endfor %}
+{% for note in r.false_positive_review.notes %}
+- Note: {{ note }}
+{% endfor %}
+
+### Severity and confidence
+
+| Score | Factor | Points | Reason |
+|---|---|---|---|
+{% for factor in v.factors %}
+| {{ factor.score }} | {{ factor.name }} | {{ factor.points }} | {{ factor.reason }} |
+{% endfor %}
+
+### Data gaps
+
+{% for gap in r.data_gaps %}
+- {{ gap }}
+{% else %}
+- None: every alert names an account and a source, process or logon session.
+{% endfor %}
+
+## MITRE ATT&CK mapping
+
+| Tactic | Technique | Alerts | Why this technique |
+|---|---|---|---|
+{% for t in r.attack %}
+| {{ t.tactic }} ({{ t.tactic_id }}) | {{ t.link }} {{ t.technique }} | {{ t.alerts | join(", ") }} | {{ t.rationales | join(" ") }} |
+{% endfor %}
+
+ATT&CK Enterprise v{{ r.attack_version }}. {{ r.attack_copyright }}
+
+## Recommended response
+
+{{ r.response.priority }}: {{ r.response.priority_action }}
+
+{% for step in r.response.first_steps %}
+- {{ step }}
+{% endfor %}
+
+Verify:
+
+{% for step in r.response.verify %}
+- {{ step }}
+{% endfor %}
+
+Contain (only with analyst approval):
+
+{% for step in r.response.contain %}
+- {{ step }}
+{% endfor %}
+
+{{ r.response.approval }}
+
+## Analyst conclusion
+
+{% if r.conclusion.status == "given" %}
+| Item | Value |
+|---|---|
+| Verdict | {{ r.conclusion.verdict }} |
+| Decision | {{ r.conclusion.decision }} |
+| Analyst | {{ r.conclusion.analyst }} |
+| Notes | {{ r.conclusion.notes }} |
+| Recorded | {{ r.generated_at }} |
+{% else %}
+Pending analyst review. The engine does not decide: record the verdict (true positive, benign
+true positive or false positive), the decision (escalate or close), your name and the evidence
+the decision rests on.
+{% endif %}
+
+Engine's suggestion (not a conclusion): {{ r.conclusion.engine_suggestion }}
+
+## Evidence references
+
+{{ v.evidence_intro }}
+
+{% for ref in v.evidence_refs %}
+- {{ ref }}
+{% endfor %}

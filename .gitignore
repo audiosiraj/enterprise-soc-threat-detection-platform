@@ -35,6 +35,8 @@ threat-intelligence/snapshots/
 threat-intelligence/cache/
 # Baselines built from logs hold account names, addresses and command lines (Phase 8)
 detection-engine/baselines/
+# Reports generated from logs hold log data; examples/ holds reviewed synthetic examples (Phase 9)
+investigation-reports/generated/
 **/output/raw/
 archives.json
 alerts.json

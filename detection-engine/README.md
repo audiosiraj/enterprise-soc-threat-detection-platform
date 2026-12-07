@@ -159,3 +159,26 @@ The project's independent Python detection engine. Run the commands from this fo
   built from real logs holds account names, addresses and command lines.
 - Limits: matching is exact, so command lines that change on every run never match the baseline;
   down-scoring lowers confidence, not severity, so a high-severity incident stays P2.
+
+## Phase 9: incident reports (`soc_engine.reports`)
+
+- One Markdown report per incident with every field of spec Module 6: ID, title, detection
+  time, affected endpoint and user, severity, confidence, the events (timeline), investigation
+  findings (alerts, links, sequences, threat intelligence, false-positive review, score factors,
+  data gaps), the ATT&CK mapping, recommended response and the analyst conclusion.
+  `missing_fields()` checks all twelve; a report with an empty field is never written.
+- Layout: a Jinja2 template (`soc_engine/reports/templates/incident-report.md.j2`). Every value
+  passes through `safe()`: log text is shortened, invisible and right-to-left characters are
+  shown as (U+XXXX), URLs are defanged (hxxp), and all ASCII punctuation is backslash-escaped,
+  so a log line can never add a link, HTML or a table column. The raw `.md` is heavily escaped;
+  read it rendered.
+- Response steps per rule (verify, then contain); containment always needs analyst approval.
+- The analyst conclusion stays "Pending analyst review" until a person records a verdict
+  (true positive, benign true positive, false positive), a decision, their name and notes. The
+  engine's suggestion is labelled as a suggestion.
+- CLI: `..\.venv\Scripts\python.exe -m soc_engine.reports FILE... [--stdout | --json] [--baseline PATH]`
+  writes to `investigation-reports/generated/` (git-ignored: reports hold log data). Record a
+  conclusion with `--incident ID --verdict ... --decision ... --analyst ... --notes ...`.
+  Suppressed incidents are skipped unless `--include-suppressed`.
+- Examples: `investigation-reports/examples/` holds the two scenario 6 reports (fixed generation
+  time so a test can check they are current).
