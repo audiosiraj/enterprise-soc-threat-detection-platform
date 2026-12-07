@@ -114,3 +114,23 @@ The project's independent Python detection engine. Run the commands from this fo
   Navigator: Open Existing Layer, then Upload from local. Incident layers hold no raw log text.
 - CLI: `..\.venv\Scripts\python.exe -m soc_engine.mitre tests\fixtures\scenario6_multi_stage.jsonl [--json] [--layers DIR]`
   Scenario 6: 7 techniques in matrix order, from Initial Access (T1078.002) to C2 (T1071.001).
+
+## Phase 7: threat intelligence (`soc_engine.threatintel`)
+
+- Indicators come from each alert's evidence: source/destination IPs, DNS queries, host names,
+  process hashes (MD5/SHA1/SHA256) and URLs in command lines or script blocks.
+- Offline feeds in `threat-intelligence/feeds.yml`: the project's CSV IOC list and pinned
+  plain-text snapshots (git-ignored `snapshots/`). Matches are exact, by parent domain or by
+  CIDR network. IP, network, domain and URL entries must expire; expiry is judged on the day of
+  the activity, and an expired match is shown but never counts.
+- The committed list holds **planted TEST indicators only** (RFC 5737 addresses, RFC 2606
+  names). A test proves they never match the real public datasets.
+- Active matches feed Phase 5's confidence factor: scenario 6 goes from confidence 85 to 100
+  (C2 IP and domain); severity is unchanged. A reputation alone is never a reason to block.
+- Optional online lookups (AbuseIPDB for IPs; VirusTotal for IPs, domains, hashes): only with
+  `--online` and a key in the environment or the git-ignored `.env`
+  (`ABUSEIPDB_API_KEY=...`, `VIRUSTOTAL_API_KEY=...`). Only public IPs, public domains and
+  hashes are sent, never URLs or log lines; at most 20 requests per run, rate-limited, cached
+  for a day in `threat-intelligence/cache/` (git-ignored). VirusTotal adds every queried
+  indicator to its dataset, and its public API is for non-commercial use only.
+- CLI: `..\.venv\Scripts\python.exe -m soc_engine.threatintel tests\fixtures\scenario6_multi_stage.jsonl [--json] [--online]`
