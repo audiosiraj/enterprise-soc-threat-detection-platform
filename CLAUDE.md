@@ -112,20 +112,20 @@ Follow these steps for every phase:
 
 ## Roadmap order (user instruction, 2026-12-07)
 
-1. **Software track (Phases 1–12): built on the university laptop, now maintained on the Intel
-   MacBook.**
+1. **Software track (Phases 1–12): built earlier on other machines, now maintained on the
+   personal Windows laptop (host laptop).**
    - It uses public datasets (EVTX-ATTACK-SAMPLES, OTRF Security-Datasets) instead of lab logs.
    - Order: parser → detection rules for all 6 scenarios → Wazuh & Sigma rules (marked **"pending
      lab validation"**) → correlation → severity → MITRE mapper → threat intel → false-positive
      analyser → report generator → AI assistant (offline/local or mocked LLM) → playbooks
      (dry-run) → Streamlit dashboard.
-2. **Next: lab track (Phases 13–21), on the user's Intel MacBook with VirtualBox 7** (decided
-   2026-12-07; design in plan sections 3.2 and 7).
+2. **Next: lab track (Phases 13–21), on the user's personal Windows laptop with VirtualBox 7**
+   (decided 2026-12-13; design in plan sections 3.2 and 7).
    - Order: VM setup, Wazuh, Sysmon, attack simulations, then re-test everything on the user's
      own lab logs.
 3. **Wrap-up:** Phases 22–23.
 
-The university IT request was dropped (2026-12-07). See the plan's section 8.
+The university laptop and the Intel MacBook are no longer used (2026-12-13).
 
 ## Teaching Python
 
@@ -133,9 +133,8 @@ The university IT request was dropped (2026-12-07). See the plan's section 8.
   `with` block, pytest fixture, and so on) in a short code comment (BUILD MODE).
 - Prefer simple, readable code: small functions, clear names, explicit loops over clever
   one-liners. Comments explain *why*, not *what*.
-- Run tools with the virtual environment's Python directly, without activating it: on the Mac
-  `../.venv/bin/python -m pytest` (from `detection-engine/`); on Windows
-  `..\.venv\Scripts\python.exe -m pytest`.
+- Run tools with the virtual environment's Python directly, without activating it:
+  `..\.venv\Scripts\python.exe -m pytest` (from `detection-engine/`).
 
 ## Code layout
 
@@ -147,41 +146,41 @@ The university IT request was dropped (2026-12-07). See the plan's section 8.
 - Non-code artefacts stay in their spec folders: Wazuh XML in `wazuh/`, Sigma YAML, playbooks in
   `incident-response/playbooks/`, ATT&CK layers in `mitre-attack/`.
 - **Python 3.12 compatibility.** `soc-server` (Ubuntu 24.04) runs Python 3.12, so never use
-  language or library features newer than 3.12. On the Mac the `.venv` runs Python 3.12.16
-  itself (installed per-user with `uv`; the system Python 3.15 lacks a `google-re2` wheel for
-  pySigma).
+  language or library features newer than 3.12. On the host laptop the `.venv` runs the
+  already-installed Python 3.13 (per-user, `py -3.13`), so 3.13-only features must be avoided
+  too.
 
 ## Command block labels
 
-Always say which machine a command runs on (user instruction, 2026-12-07):
+Always say which machine a command runs on (user instruction, updated 2026-12-13):
 
-- `[MAC TERMINAL]`: the Intel MacBook host (zsh). Python work and `VBoxManage`.
+- `[WINDOWS POWERSHELL — HOST LAPTOP]`: the personal Windows laptop (lab host). Python work and
+  `VBoxManage`. Say "(ADMIN)" when elevation is needed.
 - `[UBUNTU VM TERMINAL]`: `soc-server` (and `ubuntu-ep01` or `attacker`, if built; name the VM
   when more than one exists).
 - `[WINDOWS VM POWERSHELL (ADMIN)]`: `win11-ep01`. Drop "(ADMIN)" when elevation is not needed.
-- `[WINDOWS POWERSHELL — UNIVERSITY LAPTOP]`: only if work moves back to that laptop (no admin).
 
 ## Machines and constraints
 
 Full details are in project plan section 7.
 
-- **Intel MacBook (lab host and main dev machine, from 2026-12-07).** The user's own device,
-  full admin rights.
-  - Specs (measured 2026-12-07): MacBookPro16,2, macOS 15.2, Intel Core i7-1068NG7 (4 cores /
-    8 threads, VT-x present), **16 GB RAM**, ~370 GB free disk.
-  - Hypervisor: **VirtualBox 7** (7.2.x, pinned in Phase 13). No 3D acceleration on Intel Macs
-    in 7.2, which the lab doesn't need. On macOS it uses host-only *networks* (`VBoxManage
-    hostonlynet`), not host-only adapters.
-  - Tools: `uv` and Python 3.12.16, per-user in `~/.local` (approved 2026-12-07). No Homebrew.
-    Ask before installing other software.
-  - Security tools (Atomic Red Team, Wireshark, Sysmon) go inside VMs only, never on the Mac.
-    SIP, Gatekeeper, FileVault and the macOS firewall stay on. Never disable SIP or lower
-    security to load kernel extensions.
-  - 16 GB fits `soc-server` + `win11-ep01` only at reduced sizes (Wazuh below its documented
-    8 GiB). Follow the RAM routine in plan section 7.3 before starting VMs.
-- **University laptop (software track, Phases 1–12; no longer the main machine).**
-  University-managed, no admin rights. If work moves back there: no elevation, no workarounds
-  that bypass device controls, and no VMs, security tools or attack simulations.
+- **Host laptop (lab host and only dev machine, from 2026-12-13).** The user's personal Windows
+  laptop, full admin rights.
+  - Specs (measured 2026-12-13): Infinix INBOOK X2 Slim, **Windows 11 Home** Single Language
+    (build 26200), Intel Core i7-1195G7 (4 cores / 8 threads), **15.7 GB usable RAM** (16 GB
+    nominal), ~192 GB free on C:.
+  - Virtualisation: VT-x is on (the Windows hypervisor is running: VBS active, WSL2 installed).
+    Windows Home has **no Hyper-V Manager**, so the lab uses **VirtualBox 7** (7.0.18 installed;
+    upgrade to a supported 7.2.x in Phase 13). With the Windows hypervisor active, VirtualBox
+    runs on top of it (Hyper-V/NEM mode, slower). Turning VBS or the hypervisor off lowers host
+    security and is the user's decision only — never do it without explicit approval.
+  - Python: the `.venv` uses the existing Python 3.13 (`py -3.13`). Ask before installing other
+    software.
+  - Security tools (Atomic Red Team, Wireshark, Sysmon) go inside VMs only, never on the host.
+    Defender and the Windows firewall stay on.
+  - 15.7 GB fits `soc-server` + `win11-ep01` only at reduced sizes (Wazuh below its documented
+    8 GiB). Follow the RAM routine in plan section 7.3 before starting VMs. Disk is the tighter
+    limit: keep at least 30 GB free on C:.
 - **Public attack datasets.**
   - Download only the specific files a phase needs, into `detection-engine/datasets/`
     (git-ignored), pinned to a commit and verified by SHA-256
@@ -205,7 +204,7 @@ Full details are in project plan section 7.
 - **Independence.** The Python engine works from raw events (public datasets, Wazuh archives,
   EVTX exports, fixtures), not only from Wazuh alerts.
 - **Lab safety.** Attack simulations run only inside the isolated lab, with a VM snapshot taken
-  first. Never use real malicious infrastructure, and never use the university or home network.
+  first. Never use real malicious infrastructure, and never use the home or any other real network.
 - **Repository hygiene.** Never commit:
   - credentials, keys, or Wazuh install and password files
   - personal data
