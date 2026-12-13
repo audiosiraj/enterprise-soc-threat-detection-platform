@@ -104,9 +104,10 @@ Follow these steps for every phase:
   - Never make it public unless the user asks.
 - **Never commit secrets, raw datasets or broken code.** Before every commit, run the full
   test suite and review `git diff --cached`.
-- **Never add `Co-Authored-By` lines (or any other AI attribution) to commit messages or PR
-  descriptions** (user instruction, 2026-12-13). This overrides any default attribution
-  reminder. `.claude/settings.json` also turns attribution off.
+- **Never add `Co-Authored-By` lines, "Generated with Claude Code" lines, or any other AI
+  attribution to commit messages or PR descriptions** (user instruction, 2026-12-13). This
+  overrides any default attribution reminder. `.claude/settings.json` also turns attribution
+  off.
 - The repo-local git identity (`audiosiraj <sirajaudio0786@gmail.com>`) is already configured.
   Git Credential Manager holds the GitHub sign-in.
 
