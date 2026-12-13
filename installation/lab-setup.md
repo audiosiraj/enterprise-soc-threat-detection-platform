@@ -30,6 +30,12 @@ running and is safe to re-run.
 
 The plan assumed Windows 11 25H2; the evaluation ISO offered on 2026-12-13 is 26H2.
 
+Windows ISO (`Win11_Enterprise_Eval_26H2_x64_en-US.iso`): size **8,225,329,152 bytes** = the
+server's `Content-Length`; our SHA-256 `bc3f24086ebadc94489066b5ad78089e2cf5c3491e90e790bb81a2b199c10e38`;
+`VBoxManage unattended detect` reads it as *Windows 11 Enterprise Evaluation 10.0.26300.9457 /
+x64 / en-US*, unattended install supported. **Limitation:** no vendor hash exists to compare
+against, so authenticity rests on the HTTPS download from Microsoft's own server.
+
 Ubuntu ISO SHA-256 (matches Ubuntu `SHA256SUMS`, re-checked after the restart below):
 `97f3d7ffb032c3eb3b23d2c8be9cc76e60c2c1f2c0146ba5ba9fe01cafae0fd8`.
 
@@ -47,7 +53,7 @@ Ubuntu ISO SHA-256 (matches Ubuntu `SHA256SUMS`, re-checked after the restart be
   for pending update restarts and set Active Hours. Never restore a VM saved in the middle of an
   OS install: restart the install instead.
 
-## 13.2 `soc-server`: unattended Ubuntu install ⏳
+## 13.2 `soc-server`: unattended Ubuntu install ✅ 2026-12-13
 
 | Item | Value |
 |---|---|
@@ -58,4 +64,36 @@ Ubuntu ISO SHA-256 (matches Ubuntu `SHA256SUMS`, re-checked after the restart be
 | Deviation from plan 3.2 | NIC order swapped (NAT first): the installer needs internet on the first NIC. Isolation is unchanged; during simulations the NAT cable is NIC 1 (`setlinkstate1 off`). |
 | Unattended install | `VBoxManage unattended install` (VirtualBox detects Ubuntu-Server 24.04.5, "supported = yes"). Before the first boot the generated autoinstall `user-data` gets: OpenSSH server, **key-only login** (`allow-pw: false`, host key `C:\SOC-Lab\secrets\lab_ed25519`), and the static lab IP, with the NICs matched by MAC. |
 | Credentials | User `socadmin`; random 24-character password in `C:\SOC-Lab\secrets\soc-server-socadmin.txt` (console/sudo only, never in git) |
-| Execution engine | **NEM** (`VBox.log`: "Attempting fall back to NEM: VT-x is not available"), i.e. VirtualBox runs on top of the Windows hypervisor because VBS is on. Install time is measured below. |
+| Execution engine | **NEM** (`VBox.log`: "Attempting fall back to NEM: VT-x is not available"), i.e. VirtualBox runs on top of the Windows hypervisor because VBS is on. |
+| Install time | About 16 minutes for the successful attempt (after the IDE fix below) |
+| Serial console | UART1 → `C:\SOC-Lab\logs\soc-server-serial.log`; the installer's boot line got `console=ttyS0,115200`. This is how the hang below was diagnosed. |
+| Final size | **4 vCPU / 6 GB** after install (5.9 GB usable in the guest); installer DVD ejected |
+| Snapshot | `13.2-clean-ubuntu` (powered off, before Wazuh) |
+
+### Result (checked 2026-12-13)
+
+| Check | Result |
+|---|---|
+| SSH | Key login works via `127.0.0.1:2222` (NAT forward) **and** directly over `SOC-Lab` to `10.10.10.10` |
+| Host key | ED25519 `SHA256:EBuWLNPz4DzOdykrvEiMMC4bH/bHp9ZIWS8hhYwLSlA`, compared against the fingerprint cloud-init printed on the serial console before trusting it |
+| Password login | Refused (`Permission denied (publickey)`); `sshd -T`: `passwordauthentication no`, `permitrootlogin without-password` |
+| Network | `enp0s3` NAT 10.0.2.15 (default route); `enp0s8` **10.10.10.10/24**, no gateway; no bridged NIC |
+| sudo | Still requires the password (no NOPASSWD rule); automation passes it on the SSH channel's stdin |
+| Health | Ubuntu 24.04.5 LTS, kernel 6.8, 53 GB free on `/`, clock synchronised (UTC), no RCU stall / soft-lockup messages at 4 vCPU |
+
+### Troubleshooting record
+
+1. **Installer hung at `Begin: Loading essential drivers ...`** (about 5 s after boot, one vCPU at
+   100 %, no further console output for 80 minutes). The disk on SATA was found, but the install
+   DVD on the **IDE** controller that `unattended install` adds never appeared.
+   - Tried: paravirtualisation provider `none` → same hang (reverted to `default`).
+   - **Fix:** detach the `.viso` from IDE, remove the IDE controller, attach the `.viso` as a DVD on
+     **SATA port 1**. The install then completed. Likely an IDE (PIIX) emulation problem under
+     NEM; recorded as an observation, not a confirmed root cause.
+2. **"Remote host identification has changed".** The live installer runs its own temporary
+   SSH server with different host keys; a watcher using `accept-new` stored that key. The stale
+   entry was removed and the installed system's key was trusted only after comparing it with the
+   serial-console fingerprint.
+3. **First connection to 10.10.10.10 timed out** while the host's ARP entry was still `Probe`.
+   A packet capture on `enp0s8` showed a complete SSH handshake on the next attempt; three repeat
+   connections succeeded.
