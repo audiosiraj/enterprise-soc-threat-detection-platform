@@ -97,3 +97,108 @@ Ubuntu ISO SHA-256 (matches Ubuntu `SHA256SUMS`, re-checked after the restart be
 3. **First connection to 10.10.10.10 timed out** while the host's ARP entry was still `Probe`.
    A packet capture on `enp0s8` showed a complete SSH handshake on the next attempt; three repeat
    connections succeeded.
+
+## 13.3 `win11-ep01`: unattended Windows 11 install (in progress)
+
+| Item | Value |
+|---|---|
+| Media | Windows 11 Enterprise Evaluation 26H2 x64 en-US (10.0.26300), 90-day evaluation |
+| Method | `VBoxManage unattended install`, user `labadmin`, hostname `win11-ep01.soc.lab`, Guest Additions installed by the post-install script |
+| Password | Generated, stored only in `C:\SOC-Lab\secrets\win11-ep01-labadmin.txt` (outside git) |
+| VM | 2 vCPU, 4 GB, EFI, 64 GB VDI on SATA 0, install media on SATA 1 |
+| Graphics | VMSVGA, 16 MB (the Windows 11 template default VBoxSVGA 128 MB was changed while fixing the hang below) |
+| Network | NIC1 NAT (internet for install/updates), NIC2 host-only `SOC-Lab` (planned static 10.10.10.20) |
+| Serial | UART1 → `C:\SOC-Lab\logs\win11-ep01-serial.log` |
+
+**Deviation: Secure Boot and the virtual TPM are off.** The answer file skips Windows 11's
+TPM / Secure Boot / CPU / RAM checks (`HKLM\SYSTEM\Setup\LabConfig`). Both features were switched
+off during troubleshooting and stay off, so the hang can't come back. The planned detections
+(logons, PowerShell, Sysmon) do not depend on them. Limitation: the endpoint is less hardened than
+a managed corporate PC.
+
+### Troubleshooting record
+
+1. **The laptop went to sleep (Modern Standby) during the first attempt**, which paused the VM for
+   hours. The host is now set never to sleep while plugged in.
+2. **UEFI firmware hang with 2 vCPU** (NEM mode). `VBox.log` stopped after
+   `PciHostBridgeDxe.efi` and two `DXE_AP` debug points (the firmware starting the second CPU).
+   The display was never set up (screenshot: "Unsupported resolution 0x0"). Tests, one change at a
+   time:
+
+   | Change | Result |
+   |---|---|
+   | Remove TPM 2.0 | Still hangs |
+   | x2APIC on | Still hangs |
+   | 1 vCPU | Boots, but Setup refuses: "The processor needs to have two or more cores" (`BypassCPUCheck` doesn't cover the core count) |
+   | Paravirt provider `none` (was Hyper-V) | Still hangs |
+   | Secure Boot off | Still hangs |
+   | 4 vCPU | Boots |
+   | 2 vCPU + VMSVGA 16 MB | Boots → **used** |
+
+   It's not certain which change fixed it. The graphics change matched `soc-server` and was
+   followed by a working boot, but the hang may also depend on timing. If it returns, use 4 vCPU.
+   The final settings keep x2APIC on and the paravirt provider `none`.
+3. **`VBoxService` didn't start after setup**, so `guestcontrol` reported "guest execution service
+   not ready". It was started from an elevated PowerShell opened through the VM keyboard
+   (`keyboardputscancode` / `keyboardputstring`).
+4. **`guestcontrol` runs with a UAC-filtered token** (Administrators deny-only, Medium integrity),
+   so it can't install software. Fix: OpenSSH Server in the VM
+   ([scripts/13-3-bootstrap-ssh.ps1](scripts/13-3-bootstrap-ssh.ps1)). Key-only login, firewall
+   allows TCP 22 only from 10.10.10.1 to 10.10.10.20, and the SSH session gets **High** integrity
+   (full admin).
+5. **The OpenSSH optional feature (`Add-WindowsCapability`) stalled at ~33 % for 35+ minutes**
+   while Windows Update was busy. Ctrl+C couldn't interrupt it. Used Microsoft's signed
+   Win32-OpenSSH MSI instead: `OpenSSH-Win64-v10.4.0.0.msi` (release 10.4.0.0p1), SHA-256
+   `788d8643464a01eb63640a2fd746f9ed23d106b5a901a35f88dc8cd40e446ac9`, matching GitHub's
+   published digest, with a valid Microsoft Corporation signature.
+6. **The VM is very slow after install.** Defender (`MsMpEng`) and system servicing keep both vCPUs
+   busy, and a single SSH command took 3.5 minutes.
+7. **Host RAM.** With Chrome open, only ~3.5 GB was free. Decision (user, 2026-12-13): shrink
+   both VMs, with `win11-ep01` to 3 GB at its next restart and `soc-server` to 4 GB.
+
+### `soc-server` changes made during 13.3
+
+- **4 GB RAM / 4 vCPU.** At 2 vCPU the kernel hung at `Begin: Loading essential drivers ...`, the
+  same hang as the first install. Every hang seen so far (2 on Ubuntu, 1 on Windows firmware) was
+  at 2 vCPU under NEM. This is an observation, not a proven root cause.
+- **`wazuh-manager` failed with a start timeout** on the slow boot. Added systemd drop-ins
+  `/etc/systemd/system/{wazuh-manager,wazuh-indexer}.service.d/soc-lab-timeout.conf` with
+  `TimeoutStartSec=300`. After a restart, all four services are active, with 1.6 GB available
+  inside the VM.
+
+### Downloads (13.3)
+
+| File | Source | Check |
+|---|---|---|
+| `OpenSSH-Win64-v10.4.0.0.msi` | github.com/PowerShell/Win32-OpenSSH release 10.4.0.0p1 | SHA-256 matches the published digest; Microsoft signature valid |
+| `wazuh-agent-4.14.11-1.msi` | packages.wazuh.com/4.x/windows/ | Signature valid ("Wazuh, Inc"); SHA-256 `6927d6579a87c8ad2de09dec99bfbfb233271260bc670fba6199555313ebbb4b` (our hash) |
+
+### Where we stopped (2026-12-13, ~18:45)
+
+- **Done:** Windows 11 installed, Guest Additions running, static IP 10.10.10.20, OpenSSH
+  admin channel working, Wazuh healthy on `soc-server`.
+- **In progress:** [scripts/13-3-endpoint-config.ps1](scripts/13-3-endpoint-config.ps1) (audit
+  policy, PowerShell logging, Sysmon, Wazuh agent) was started over SSH. Its state at pause time is
+  recorded below. The script is idempotent, so on resume just run it again.
+- **Correction (2026-12-14):** the VMs were **not** saved. A `savestate` started (VBox.log
+  shows `Saving`) but never completed before the session ended, so both VMs were found
+  `aborted` (an unclean stop, like a power cut). Nothing was committed either.
+- **`soc-server` recovered cleanly:** all four Wazuh services active, no file-system errors in the
+  journal.
+- **`win11-ep01` was lost (2026-12-14), my mistake.** It was booted with the unattended install
+  `.viso` still attached. Because the VM had stopped uncleanly, the UEFI NVRAM entry for
+  "Windows Boot Manager" (written by Setup) had never been saved. The firmware booted the DVD
+  (`cdboot_noprompt.efi`, no "press any key"), and unattended Setup wiped and re-partitioned
+  disk 0 within about 75 seconds, before the VM was powered off. Evidence: the GPT partitions
+  have new unique GUIDs, and the firmware's `Boot0003` points at the old ESP GUID
+  `CC1CC77B-…`, which no longer exists.
+  - **Lesson:** after an unattended install, eject the install media (`storageattach … --medium
+    emptydrive`) **before** any later boot, and take a snapshot as soon as the VM is
+    configured.
+  - **Recovery:** reinstall `win11-ep01` unattended, then repeat the steps above.
+- **Not done yet:**
+  - confirm the agent is Active on the manager
+  - confirm that Sysmon and PowerShell events arrive
+  - shrink `win11-ep01` to 3 GB
+  - take snapshots
+  - deploy the custom rules, then Scenarios 1–2

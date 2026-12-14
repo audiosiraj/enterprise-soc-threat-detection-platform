@@ -1,0 +1,71 @@
+<!--
+  Minimal Sysmon configuration for the SOC lab endpoint win11-ep01 (Phase 15, fast lab scope).
+
+  Collects only what the project's detections use:
+    Event ID 1  ProcessCreate        - every process (Scenario 2 PowerShell rules 100110-100112, 100115)
+    Event ID 3  NetworkConnect       - interpreters and LOLBins only (Scenario 4, planned)
+    Event ID 11 FileCreate           - Startup folders (Scenario 3 rule 100128, planned)
+    Event ID 13 RegistryValueSet     - autostart keys (Scenario 3 rules 100124-100127, planned)
+    Event ID 22 DnsQuery             - interpreters and LOLBins only (Scenario 4, planned)
+
+  Everything else stays off ("include" with no conditions = log nothing) to keep the 4 GB VM and
+  the 6 GB Wazuh server light. schemaversion is checked against `sysmon -s` on the endpoint.
+-->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <CheckRevocation>False</CheckRevocation>
+  <EventFiltering>
+
+    <!-- Event ID 1: log every process creation (empty exclude list = log all). -->
+    <RuleGroup name="process_create" groupRelation="or">
+      <ProcessCreate onmatch="exclude" />
+    </RuleGroup>
+
+    <!-- Event ID 3: network connections started by interpreters and common LOLBins. -->
+    <RuleGroup name="network_connect" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Event ID 11: files created in Startup folders (autostart persistence). -->
+    <RuleGroup name="file_create" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">\Start Menu\Programs\Startup\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- Event ID 12/13/14: autostart registry locations. -->
+    <RuleGroup name="registry_autostart" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\Software\Microsoft\Windows\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run</TargetObject>
+        <TargetObject condition="end with">\Environment\UserInitMprLogonScript</TargetObject>
+        <TargetObject condition="contains">\Microsoft\Windows NT\CurrentVersion\Winlogon\</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- Event ID 22: DNS queries made by interpreters and common LOLBins. -->
+    <RuleGroup name="dns_query" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+      </DnsQuery>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>
