@@ -6,15 +6,20 @@ Wazuh cannot run on the development laptop, so the custom rules are checked here
 - RuleTree mimics how Wazuh 4.14 picks the rule for an event (facts checked in its source,
   src/analysisd/rules_list.c and decoder.c):
   - a rule is a child of every rule named in its <if_sid>, or of every rule in its <if_group>
-  - after a parent matches, its children are tried in order: highest level first, and the
-    rule loaded first when levels are equal; the first child that matches wins
+  - after a parent matches, its children are tried in order: level-0 rules first, then
+    highest level first, and the rule loaded first when levels are equal; the first child
+    that matches wins. Level 0 first was found in the lab (2026-12-14): a level-12 child of
+    60106 lost to the built-in level-0 child 92651. rules_list.c alone sorts by level only,
+    so the level-0 step happens elsewhere in Wazuh; Wazuh's rule classification table says
+    level-0 rules "are scanned before all the others".
   - if no child matches, the parent is the final rule
   - field names are compared case-insensitively
 - wazuh_fields() turns one of our events into the field names and values Wazuh would decode.
 
 It is a model, not Wazuh: rules that need history (frequency, if_matched_sid, first-time-seen)
-are never matched here, and only <field> conditions are evaluated. The real test is
-wazuh-logtest in the lab (Phase 17).
+are never matched here, and only <field> conditions are evaluated. The real test is live
+events in the lab: wazuh-logtest cannot test Windows eventchannel rules, because its input
+gets the generic json decoder instead of the built-in windows_eventchannel one.
 """
 
 import functools
@@ -261,10 +266,18 @@ class RuleTree:
         return _first_match(self.top, {name.lower(): value for name, value in fields.items()})
 
 
+def _try_order(level: int) -> tuple[int, int]:
+    """Sort key for siblings: level-0 rules first, then highest level first.
+    Python compares tuples item by item, so (0, 0) sorts before any (1, -level)."""
+    return (0, 0) if level == 0 else (1, -level)
+
+
 def _insert_by_level(siblings: list[RuleNode], node: RuleNode) -> None:
-    """Before the first sibling with a lower level, else at the end (Wazuh's _OS_AddRule)."""
+    """Before the first sibling that is tried later, else at the end, so equal keys keep
+    load order (Wazuh's _OS_AddRule, plus the level-0-first rule seen in the lab)."""
+    key = _try_order(node.rule.level)
     for position, sibling in enumerate(siblings):
-        if node.rule.level > sibling.rule.level:
+        if key < _try_order(sibling.rule.level):
             siblings.insert(position, node)
             return
     siblings.append(node)

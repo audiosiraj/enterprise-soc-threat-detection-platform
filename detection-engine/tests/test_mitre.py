@@ -257,7 +257,9 @@ def test_tag_readers_find_every_wazuh_and_sigma_mapping():
     wazuh = {item.rule: item for item in wazuh_tags()}
     sigma = {item.rule: item for item in sigma_tags()}
 
-    assert len(wazuh) == 27 and all(item.pending_lab_validation for item in wazuh.values())
+    validated = {"100100", "100101", "100102"}  # Scenario 1, live lab events 2026-12-14
+    assert len(wazuh) == 27
+    assert all(item.pending_lab_validation == (rule not in validated) for rule, item in wazuh.items())
     assert wazuh["100102"].techniques == ("T1110.001", "T1078")
     assert wazuh["100102"].counterparts == ("PY-AUTH-003",)
     assert len(sigma) == 23 and all(item.pending_lab_validation for item in sigma.values())

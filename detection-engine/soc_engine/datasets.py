@@ -114,6 +114,7 @@ WAZUH_RULESET = tuple(
         ("0800-sysmon_id_1.xml", "d478d50a55f9d12381ecdfd61d76c676c2fa289d4e7a4b7edd6830526386bf44"),
         ("0810-sysmon_id_3.xml", "4c9d45a9a8581b1089638009ca58c8bb7291484a94cc4c14d42d98b8d6878cce"),
         ("0830-sysmon_id_11.xml", "ee76389c429df9e70f01f4c05ed11b07292340665ce651d19d6e6eadb77ee77b"),
+        ("0840-win_event_channel.xml", "8676f2e41aa148d0e1990a3e37487236f0b4208ba61ace50ca473670fe700add"),
         ("0860-sysmon_id_13.xml", "6c44c2dd039f3669b36184661a54268aec6d900b75fb30c119d8d26f1a770748"),
         ("0915-win-powershell_rules.xml", "b358b3c4dd597fde075e7749401feff78728431f9e24c77a3c01399cac10739f"),
     )

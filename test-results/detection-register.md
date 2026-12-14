@@ -6,7 +6,9 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 
 - **Validation status:** software track. Every rule has true-positive and benign pytest
   tests on synthetic events, and was run on 7 real attack recordings (results below).
-  **Lab validation pending (Phase 17):** no rule has run on our own lab telemetry yet.
+  **Lab telemetry:** PY-AUTH-001, PY-AUTH-002 and PY-AUTH-003 fired on our own Scenario 1
+  lab logs (2026-12-14, [scenario 1 report](../scenarios/brute-force/README.md)). The other
+  rules are pending lab validation.
 - **Public datasets:** sbousseaden/EVTX-ATTACK-SAMPLES @ `4ceed2f` (GPL-3.0); OTRF/Security-Datasets @ `d9d40ef` (MIT). Files are listed in `soc_engine/datasets.py`.
 - **Scenario 6 (multi-stage attack)** is covered by these rules together:
   `tests/test_rules_engine.py::test_multi_stage_attack_every_stage_detected`. Phase 4 correlates the stages into one incident.

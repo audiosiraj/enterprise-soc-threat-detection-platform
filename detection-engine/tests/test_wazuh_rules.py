@@ -1,5 +1,6 @@
-"""Offline checks of the custom Wazuh rules. They stay "pending lab validation" until Phase 17
-runs them with wazuh-logtest; these tests only make that step unlikely to find silly mistakes."""
+"""Offline checks of the custom Wazuh rules. A rule stays "pending lab validation" until it has
+fired on live lab events (wazuh-logtest cannot run Windows eventchannel rules); these tests only
+make that step unlikely to find silly mistakes."""
 
 import re
 import xml.etree.ElementTree as ET
@@ -43,7 +44,9 @@ def counterpart(rule: WazuhRule) -> str:
 
 
 def test_file_is_well_formed_xml():
-    ET.parse(CUSTOM_RULES_PATH)  # raises ParseError if the file is not well-formed
+    # Wazuh rule files may hold several top-level <group> elements, so wrap them in one root
+    # (as load_rules does). ET.fromstring raises ParseError if the file is not well-formed.
+    ET.fromstring("<root>" + CUSTOM_RULES_PATH.read_text(encoding="utf-8") + "</root>")
 
 
 def test_rule_ids_are_unique_and_in_the_project_block():
@@ -53,13 +56,22 @@ def test_rule_ids_are_unique_and_in_the_project_block():
     assert CUSTOM_ID_RANGE.start >= 100000 and CUSTOM_ID_RANGE.stop <= 120001  # Wazuh's custom range
 
 
-def test_every_rule_is_pending_lab_validation_and_names_its_python_rule():
+LAB_VALIDATED_IDS = {100100, 100101, 100102}  # Scenario 1, live events on 2026-12-14
+
+
+def test_every_rule_has_a_lab_status_and_names_its_python_rule():
     python_ids = {rule.rule_id for rule in ALL_RULES}
     for rule in CUSTOM:
         assert len(rule.info) == 1, rule.rule_id
-        assert "Pending lab validation (Phase 17)" in rule.info[0]
         assert counterpart(rule) in python_ids, rule.rule_id
-        assert "pending_lab_validation" in rule.groups
+        if rule.rule_id in LAB_VALIDATED_IDS:
+            # A validated rule must say so, point at its evidence and leave the pending group.
+            assert " | Lab-validated 20" in rule.info[0], rule.rule_id
+            assert "Evidence: scenarios/" in rule.info[0], rule.rule_id
+            assert "lab_validated" in rule.groups and "pending_lab_validation" not in rule.groups
+        else:
+            assert "Pending lab validation (Phase 17)" in rule.info[0], rule.rule_id
+            assert "pending_lab_validation" in rule.groups, rule.rule_id
 
 
 def test_every_python_rule_has_a_wazuh_rule_unless_not_expressible():
@@ -80,6 +92,20 @@ def test_fields_are_eventchannel_fields_and_patterns_compile():
         for check in rule.fields:
             assert check.name.startswith(("win.system.", "win.eventdata.")), rule.rule_id
             check.compiled()  # raises re.error if Python cannot compile the pattern
+
+
+# A group followed by a large {m,n} bound, e.g. "(...){0,1000}". Python compiles it, but PCRE2
+# copies the group once per allowed repeat, so the pattern grows past PCRE2's size limit.
+# Found in the lab (2026-12-14): wazuh-analysisd -t rejected rule 100120 with error 5107.
+# re.compile turns this pattern text into a reusable regex object, built once at import time.
+_GROUP_WITH_BIG_BOUND = re.compile(r"\)\{\d*,?(\d+)\}")
+
+
+def test_no_large_bounded_repeat_of_a_group():
+    for rule in CUSTOM:
+        for check in rule.fields:
+            for match in _GROUP_WITH_BIG_BOUND.finditer(check.pattern):
+                assert int(match.group(1)) <= 500, (rule.rule_id, match.group(0))
 
 
 def test_custom_parents_are_defined_before_their_children():
@@ -141,6 +167,25 @@ def test_built_in_parents_exist_in_wazuh_4_14_11(tree):
     for rule in CUSTOM:
         for parent in (*rule.if_sid, *([rule.if_matched_sid] if rule.if_matched_sid else [])):
             assert parent in tree.nodes, f"{rule.rule_id}: parent {parent} is not in the ruleset"
+
+
+def test_no_level_zero_built_in_sibling_is_tried_before_a_custom_rule(tree):
+    # Wazuh tries level-0 children first (seen live in the lab, 2026-12-14). A built-in level-0
+    # sibling that matches the same event would take over, and our rule would never be tried,
+    # so each such sibling must also be one of the rule's <if_sid> parents.
+    # Rules without <if_sid> hang under their if_matched_sid rule; that case is noted in the XML.
+    custom_ids = set(BY_ID)
+    stack = list(tree.top)
+    while stack:
+        node = stack.pop()
+        for child in node.children:
+            rule = BY_ID.get(child.rule.rule_id)
+            if rule is None or not rule.if_sid:
+                continue
+            for sibling in node.children:
+                if sibling.rule.level == 0 and sibling.rule.rule_id not in custom_ids:
+                    assert sibling.rule.rule_id in rule.if_sid, (rule.rule_id, sibling.rule.rule_id)
+        stack.extend(node.children)
 
 
 @pytest.mark.parametrize("doubled", [True, False], ids=["doubled-backslashes", "single-backslashes"])

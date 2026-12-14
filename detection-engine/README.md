@@ -44,7 +44,11 @@ without a compiler.
 
 ## Phase 3: Wazuh and Sigma rules (`soc_engine.rulesets`)
 
-- **Pending lab validation (Phase 17):** none of these rules has run in Wazuh or a SIEM yet.
+- **Lab status:** Scenario 1 rules 100100–100102 are validated live in Wazuh
+  ([scenarios/brute-force/README.md](../scenarios/brute-force/README.md)); the rest are pending.
+- **Lab lessons built into the checks:** Wazuh tries level-0 child rules first, so each rule also
+  names its level-0 built-in siblings as parents (tested); PCRE2 rejects large `{m,n}` repeats of
+  a group (tested); `wazuh-logtest` cannot run Windows eventchannel rules, so tests use live events.
 - 30 Wazuh rules (IDs 100100–100152) in
   [`wazuh/custom-rules/soc_custom_rules.xml`](../wazuh/custom-rules/soc_custom_rules.xml) and
   23 Sigma rules in [`sigma/rules/`](../sigma/rules/), one or more per Python rule. Beaconing
