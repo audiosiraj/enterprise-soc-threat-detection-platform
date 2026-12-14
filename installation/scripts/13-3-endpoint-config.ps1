@@ -10,9 +10,13 @@ param(
     [string]$LabMac = "",                        # MAC of the SOC-Lab NIC, e.g. 08-00-27-AA-BB-CC
     [string]$LabIp = "10.10.10.20",
     [string]$Manager = "10.10.10.10",
-    [string]$WazuhVersion = "4.14.11-1"
+    [string]$WazuhVersion = "4.14.11-1",
+    [switch]$SkipSysmon                          # when Sysmon can't be downloaded on this network
 )
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 may not offer TLS 1.2 by default; downloads then fail with
+# "The underlying connection was closed". Force it for Invoke-WebRequest.
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Start-Transcript -Path "$StageDir\13-3-endpoint-config.log" -Append | Out-Null
 
 # --- 0. Must be elevated --------------------------------------------------
@@ -67,10 +71,14 @@ Set-ItemProperty -Path "$ps\ModuleLogging" -Name EnableModuleLogging -Type DWord
 Set-ItemProperty -Path "$ps\ModuleLogging\ModuleNames" -Name "*" -Value "*"
 
 # --- 4. Sysmon (official Sysinternals build, signature checked) -----------
+if ($SkipSysmon) { "Sysmon: skipped (-SkipSysmon)" } else {
 $sysmonSvc = Get-Service -Name Sysmon64 -ErrorAction SilentlyContinue
 $sysmonDir = "$StageDir\Sysmon"
 if (-not (Test-Path "$sysmonDir\Sysmon64.exe")) {
-    Invoke-WebRequest -UseBasicParsing "https://download.sysinternals.com/files/Sysmon.zip" -OutFile "$StageDir\Sysmon.zip"
+    # Prefer a Sysmon.zip staged by the host (downloaded and signature-checked there)
+    if (-not (Test-Path "$StageDir\Sysmon.zip")) {
+        Invoke-WebRequest -UseBasicParsing "https://download.sysinternals.com/files/Sysmon.zip" -OutFile "$StageDir\Sysmon.zip"
+    }
     Expand-Archive "$StageDir\Sysmon.zip" -DestinationPath $sysmonDir -Force
 }
 $sig = Get-AuthenticodeSignature "$sysmonDir\Sysmon64.exe"
@@ -84,6 +92,8 @@ if ($sysmonSvc) {
     & "$sysmonDir\Sysmon64.exe" -accepteula -i "$StageDir\sysmon-config.xml"
 }
 if ($LASTEXITCODE -ne 0) { throw "Sysmon install/config failed ($LASTEXITCODE)" }
+
+}  # end of the Sysmon block
 
 # --- 5. Wazuh agent (MSI, signature checked) -------------------------------
 $msi = "$StageDir\wazuh-agent-$WazuhVersion.msi"
@@ -125,7 +135,7 @@ Start-Sleep 10
 
 # --- 6. Summary -----------------------------------------------------------
 "IP: " + ((Get-NetIPAddress -InterfaceAlias SOC-Lab -AddressFamily IPv4).IPAddress)
-"Sysmon service: " + (Get-Service Sysmon64).Status
+"Sysmon service: " + $(if ($SkipSysmon) { "skipped" } else { (Get-Service Sysmon64).Status })
 "Wazuh service: " + (Get-Service WazuhSvc).Status
 "Manager reachable 1514: " + (Test-NetConnection $Manager -Port 1514 -WarningAction SilentlyContinue).TcpTestSucceeded
 "RESULT: OK"

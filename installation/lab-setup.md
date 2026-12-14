@@ -196,9 +196,39 @@ a managed corporate PC.
     emptydrive`) **before** any later boot, and take a snapshot as soon as the VM is
     configured.
   - **Recovery:** reinstall `win11-ep01` unattended, then repeat the steps above.
+- **The current network blocks Sysinternals (2026-12-14).** `live.sysinternals.com` resolves to
+  Jisc/Janet's block page (`landing.soc.ja.net`, certificate for that name), and
+  `download.sysinternals.com` is reset during the TLS handshake. This happens on the host and in
+  the VM. The block was not bypassed. **Decision (user):** download Sysmon later on a home
+  (non-Janet) network, check its Microsoft signature, and stage it in `C:\SOC-Stage`. Until
+  then, `13-3-endpoint-config.ps1 -SkipSysmon` installs everything else. Scenario 1 and the
+  4104 rules don't need Sysmon; rules 100110–100112 (Sysmon event 1) wait for it.
+- **Saving a running VM is not usable under NEM.** A live snapshot of `soc-server` (4 GB RAM)
+  wrote 1.65 GB of memory and then crawled at about 10 KB/s. VBoxHeadless sat at 100 % of one
+  core, the host disk was idle (2 %), and pausing the VM didn't help. This probably explains
+  why last night's `savestate` never finished. **Rule:** to pause the lab, shut the guests
+  down cleanly (ACPI / `shutdown`), then take *offline* snapshots of powered-off VMs. Don't use
+  `savestate` or `--live` snapshots.
+### Status after the reinstall (2026-12-14)
+
+| Check | Result |
+|---|---|
+| `win11-ep01` | Reinstalled unattended (~60 min), 3 GB / 2 vCPU, install media **ejected** right after first login |
+| Remote admin | `VBoxService` started by hand again; OpenSSH MSI bootstrap; SSH session at High integrity |
+| Audit policy | Logon, Account Lockout, Process Creation, User Account Management, Other Object Access: Success and Failure; command line in 4688 = 1 |
+| PowerShell | Script Block Logging = 1, module logging on |
+| Wazuh agent | 4.14.11, agent `001 win11-ep01` **Active**; channels Application, Security, System, Sysmon/Operational, PowerShell/Operational |
+| First alerts | Security 4688 (rule 67027) and 4634 (rule 67023) from `win11-ep01` in `alerts.json` |
+| Sysmon | **Not installed** (network block, see above) |
+| `soc-server` | Indexer start limit raised to `TimeoutStartSec=900` (5 min wasn't enough after the unclean stop) |
+
+- **Snapshots (offline, after clean shutdowns):** `soc-server` → `13.3-wazuh-agent-ready`;
+  `win11-ep01` → `13.3-endpoint-ready-no-sysmon`. The failed live snapshot left a 1.6 GB `.sav`,
+  which was unreferenced and deleted. Its 2 MB differencing disk is still attached according to
+  VirtualBox, so it was left alone.
+- **Pausing the lab from now on:** run `Stop-Computer` (Windows) and `systemctl poweroff`
+  (Ubuntu) over SSH, then take offline snapshots. Never use `savestate`.
 - **Not done yet:**
-  - confirm the agent is Active on the manager
-  - confirm that Sysmon and PowerShell events arrive
-  - shrink `win11-ep01` to 3 GB
-  - take snapshots
+  - Sysmon (needs a non-Janet network)
+  - confirm PowerShell 4104 events reach the manager
   - deploy the custom rules, then Scenarios 1–2
