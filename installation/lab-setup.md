@@ -98,7 +98,7 @@ Ubuntu ISO SHA-256 (matches Ubuntu `SHA256SUMS`, re-checked after the restart be
    A packet capture on `enp0s8` showed a complete SSH handshake on the next attempt; three repeat
    connections succeeded.
 
-## 13.3 `win11-ep01`: unattended Windows 11 install (in progress)
+## 13.3 `win11-ep01`: Windows 11 endpoint, agent and Sysmon ✅ 2026-12-14
 
 | Item | Value |
 |---|---|
@@ -171,6 +171,7 @@ a managed corporate PC.
 | File | Source | Check |
 |---|---|---|
 | `OpenSSH-Win64-v10.4.0.0.msi` | github.com/PowerShell/Win32-OpenSSH release 10.4.0.0p1 | SHA-256 matches the published digest; Microsoft signature valid |
+| `Sysmon.zip` (Sysmon 15.30.0.0) | download.sysinternals.com, fetched by the user on mobile data (Janet blocks it) | SHA-256 `87b176c29e4be8a943136d5eec5ff1a2bc0089778722597b6d67caf1317dd2e1` (our hash); `sysmon.exe` / `sysmon64.exe` / `sysmon64a.exe` signed "Microsoft Windows Publisher, O=Microsoft Corporation", chain Windows Production PCA 2023 → Microsoft Root CA 2010, valid |
 | `wazuh-agent-4.14.11-1.msi` | packages.wazuh.com/4.x/windows/ | Signature valid ("Wazuh, Inc"); SHA-256 `6927d6579a87c8ad2de09dec99bfbfb233271260bc670fba6199555313ebbb4b` (our hash) |
 
 ### Where we stopped (2026-12-13, ~18:45)
@@ -228,7 +229,27 @@ a managed corporate PC.
   VirtualBox, so it was left alone.
 - **Pausing the lab from now on:** run `Stop-Computer` (Windows) and `systemctl poweroff`
   (Ubuntu) over SSH, then take offline snapshots. Never use `savestate`.
-- **Not done yet:**
-  - Sysmon (needs a non-Janet network)
-  - confirm PowerShell 4104 events reach the manager
-  - deploy the custom rules, then Scenarios 1–2
+- ~~Not done yet: Sysmon; PowerShell 4104 at the manager~~ (done, see below)
+
+### Sysmon installed (2026-12-14) ✅
+
+| Check | Result |
+|---|---|
+| Source | `Sysmon.zip` downloaded on mobile data (Janet blocks Sysinternals); 15.30.0.0, Microsoft signature checked on host and again in the VM |
+| Install | First attempt: `wevtutil im` exit 4201 (WMI provider not ready), Sysmon rolled itself back. Retry `Sysmon64.exe -accepteula -i C:\SOC-Stage\sysmon-config.xml` → exit 0 |
+| Running | `Sysmon64` service and `SysmonDrv` driver; config hash SHA256 `26C6E03A…5917A` |
+| Events in VM | EID 1, 4, 5, 16; test `whoami.exe` → EID 1 with command line, parent, SHA-256 |
+| Agent | Restart needed before it read the new channel: `(1951) Analyzing event log: 'Microsoft-Windows-Sysmon/Operational'` |
+| Reaches Wazuh | Sysmon EID 1 → rules 92004, 92021, 92031, 92032, 92036, 92066 (level 3–4). PowerShell 4104 → 91811, 91816, 91819 |
+| Built-in Sysmon | Windows 11 build 26300 also ships optional features `Sysmon` / `Sysmon-Service`. Left **Disabled**; the lab uses the Sysinternals build |
+
+- **VM crash (bugcheck `0xA`, IRQL_NOT_LESS_OR_EQUAL) at 12:36 guest time**, about 20 minutes
+  after Sysmon was installed. Minidump `C:\Windows\Minidump\121426-55109-01.dmp`. The cause is
+  **unknown**: it could be the Sysmon driver, VirtualBox under NEM, or a driver Windows Update had
+  just installed. Not analysed (no WinDbg). If it happens again, collect the minidump and
+  compare. Windows, Sysmon and the agent all came back by themselves.
+- **Windows Update restarts:** the endpoint script now sets `AUOptions=2` and
+  `NoAutoRebootWithLoggedOnUsers=1` (lab VM only), so the VM doesn't restart itself mid-simulation.
+- **Snapshots (offline, clean shutdown):** `win11-ep01` → `13.3-endpoint-ready-sysmon`;
+  `soc-server` → `13.3-wazuh-sysmon-ingest-ok`. 78.7 GB free on C: afterwards.
+- **Not done yet:** deploy the custom rules, then Scenarios 1–2.

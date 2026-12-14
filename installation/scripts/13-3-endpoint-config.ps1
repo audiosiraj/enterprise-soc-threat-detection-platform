@@ -70,6 +70,15 @@ New-Item -Path "$ps\ModuleLogging\ModuleNames" -Force | Out-Null
 Set-ItemProperty -Path "$ps\ModuleLogging" -Name EnableModuleLogging -Type DWord -Value 1
 Set-ItemProperty -Path "$ps\ModuleLogging\ModuleNames" -Name "*" -Value "*"
 
+# --- 3b. Windows Update: no surprise restarts during simulations ----------
+# Lab VM only. Policy keys under HKLM:\...\Policies win over user settings.
+# AUOptions 2 = notify before download; NoAutoRebootWithLoggedOnUsers 1 = never
+# restart automatically while someone is signed in. Updates are still offered.
+$wu = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU"
+New-Item -Path $wu -Force | Out-Null
+Set-ItemProperty -Path $wu -Name AUOptions -Type DWord -Value 2
+Set-ItemProperty -Path $wu -Name NoAutoRebootWithLoggedOnUsers -Type DWord -Value 1
+
 # --- 4. Sysmon (official Sysinternals build, signature checked) -----------
 if ($SkipSysmon) { "Sysmon: skipped (-SkipSysmon)" } else {
 $sysmonSvc = Get-Service -Name Sysmon64 -ErrorAction SilentlyContinue
@@ -137,6 +146,7 @@ Start-Sleep 10
 "IP: " + ((Get-NetIPAddress -InterfaceAlias SOC-Lab -AddressFamily IPv4).IPAddress)
 "Sysmon service: " + $(if ($SkipSysmon) { "skipped" } else { (Get-Service Sysmon64).Status })
 "Wazuh service: " + (Get-Service WazuhSvc).Status
+"WU auto-reboot blocked: " + ((Get-ItemProperty $wu).NoAutoRebootWithLoggedOnUsers -eq 1)
 "Manager reachable 1514: " + (Test-NetConnection $Manager -Port 1514 -WarningAction SilentlyContinue).TcpTestSucceeded
 "RESULT: OK"
 Stop-Transcript | Out-Null
