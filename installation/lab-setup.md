@@ -253,3 +253,16 @@ a managed corporate PC.
 - **Snapshots (offline, clean shutdown):** `win11-ep01` → `13.3-endpoint-ready-sysmon`;
   `soc-server` → `13.3-wazuh-sysmon-ingest-ok`. 78.7 GB free on C: afterwards.
 - **Not done yet:** deploy the custom rules, then Scenarios 1–2.
+
+## Scenario 1 lab changes (2026-12-14)
+
+- `soc-server`: `smbclient` 4.19.5 installed from the Ubuntu repository (the attacker tool).
+  Custom rules installed at `/var/ossec/etc/rules/soc_custom_rules.xml` (root `wazuh:wazuh`, 660).
+- `win11-ep01`: local test account `scen1user` (not admin; password in
+  `C:\SOC-Lab\secrets\win11-ep01-scen1user.txt`). Firewall rule `SOC-Lab-SMB-In`: TCP 445
+  from 10.10.10.10 only.
+- Host: `C:\SOC-Lab\secrets\ssh-soc-lab.sh` runs root commands on `soc-server` over SOC-Lab
+  (10.10.10.10:22). It keeps working when the NAT cable, which carries port 2222, is unplugged.
+- Wazuh: the vulnerability scanner logs "Vendor map can not be found in DB". Not related to the
+  rules, and not investigated.
+- Results: [scenarios/brute-force/README.md](../scenarios/brute-force/README.md).
