@@ -253,3 +253,13 @@ without a compiler.
 - **Charts.** Each chart has one series in the theme's first chart colour and a table view. The
   light and dark palettes in `config.toml` passed a colour-blind-safety check against
   Streamlit's light and dark backgrounds.
+- **Demo mode, for a free hosted demo (prepared 2026-12-15, not deployed).**
+  - Entry file `streamlit_demo.py` with pinned `requirements.txt` (same pins as `pyproject.toml`).
+  - Shows only the pinned public datasets, downloaded on first start and kept only if their
+    SHA-256 matches. No synthetic samples, no files from the command line, no lab logs, and a
+    "Demo data" banner on every page.
+  - The download runs in the entry file; the dashboard package still cannot open connections.
+  - Try it locally: `..\.venv\Scripts\python.exe -m streamlit run streamlit_demo.py --server.address localhost`.
+  - To deploy on Streamlit Community Cloud: main file `detection-engine/streamlit_demo.py`,
+    Python 3.12. The repo is private; decide who may view the app before deploying. Not yet
+    checked: how the host treats the localhost setting in `.streamlit/config.toml`.

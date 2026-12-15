@@ -68,7 +68,15 @@ st.caption("A read-only view of the detection engine's results. It cannot change
            "actions run separately, as a dry run (python -m soc_engine.response). Every value taken "
            "from a log is shown as plain text.")
 
+if data.demo_mode():
+    st.warning("Demo data. This hosted demo shows only public attack datasets (EVTX-ATTACK-SAMPLES and "
+               "OTRF Security-Datasets), pinned and checked by SHA-256. It is not connected to any live "
+               "system, and no lab or private logs are included.")
+
 datasets = data.available_datasets()
+if not datasets:
+    st.error("No public dataset files are available yet. Reload the page in a minute.")
+    st.stop()
 labels = [dataset.label for dataset in datasets]
 choice = st.selectbox("Dataset", labels, key="dataset")
 dataset = datasets[labels.index(choice)]

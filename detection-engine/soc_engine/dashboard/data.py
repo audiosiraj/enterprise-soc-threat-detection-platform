@@ -26,6 +26,7 @@ from soc_engine.threatintel import load_feeds
 
 FIXTURES_DIR = Path(__file__).resolve().parents[2] / "tests" / "fixtures"  # the synthetic samples
 FILES_VARIABLE = "SOC_DASHBOARD_FILES"  # log files given to python -m soc_engine.dashboard
+DEMO_VARIABLE = "SOC_DASHBOARD_DEMO"  # set to 1 by streamlit_demo.py, the hosted demo's entry file
 ALERT_SEVERITIES = ("critical", "high", "medium", "low")  # most severe first, as the chart shows them
 PRIORITIES = ("P1", "P2", "P3", "P4")
 TOP_ACCOUNTS = 10  # the failed-logon chart shows this many accounts; the rest become one "Other" bar
@@ -67,12 +68,23 @@ def command_line_files() -> tuple[Path, ...]:
     return tuple(Path(part) for part in value.split(os.pathsep) if part)
 
 
+def demo_mode() -> bool:
+    """True in the hosted demo, which may show public datasets only."""
+    return os.environ.get(DEMO_VARIABLE, "") == "1"
+
+
 def available_datasets(extra_files: Sequence[Path] | None = None) -> list[Dataset]:
-    """The synthetic samples, every downloaded public dataset file, and files from the command line."""
-    datasets = list(SAMPLES)
+    """The synthetic samples, every downloaded public dataset file, and files from the command line.
+
+    In demo mode only the public dataset files: no samples, and no files from anywhere else.
+    """
+    demo = demo_mode()
+    datasets = [] if demo else list(SAMPLES)
     for item in MANIFEST:
         if item.local_path.is_file():  # only what python -m soc_engine.datasets has downloaded
             datasets.append(Dataset(f"Public dataset: {item.local_path.name}", (item.local_path,)))
+    if demo:
+        return datasets
     files = tuple(extra_files) if extra_files is not None else command_line_files()
     if files:
         datasets.append(Dataset("Your files: " + ", ".join(path.name for path in files), files))

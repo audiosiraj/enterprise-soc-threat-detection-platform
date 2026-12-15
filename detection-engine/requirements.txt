@@ -1,4 +1,7 @@
 # Runtime dependencies of soc_engine (pinned for reproducible results)
+# Also used by the hosted dashboard demo (streamlit_demo.py): hosts such as Streamlit Community
+# Cloud read this file from the entry file's folder. tests/test_dashboard_demo.py checks the pins
+# match pyproject.toml.
 python-evtx==0.8.1
 # Phase 5: reads config/environment.yml (asset inventory); later allowlists and playbooks
 PyYAML==6.0.4
