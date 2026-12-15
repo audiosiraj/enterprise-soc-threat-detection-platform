@@ -27,17 +27,20 @@ Run order:
 
 1. `[WINDOWS POWERSHELL — HOST LAPTOP]` shut both VMs down cleanly, take offline snapshots, start
    them, then `VBoxManage controlvm <vm> setlinkstate1 off` for each.
-2. `[UBUNTU VM TERMINAL]` on `soc-server`, start the lab web server:
+2. `[UBUNTU VM TERMINAL]` on `soc-server`, open port 8000 to the endpoint only (ufw allows only
+   listed ports) and start the lab web server:
    ```bash
+   sudo ufw allow from 10.10.10.20 to any port 8000 proto tcp
    mkdir -p /tmp/s2web && cp s2-hello.ps1 /tmp/s2web/ && cd /tmp/s2web
    python3 -m http.server 8000 --bind 10.10.10.10
    ```
+   Afterwards: Ctrl+C, then `sudo ufw delete allow from 10.10.10.20 to any port 8000 proto tcp`.
 3. `[WINDOWS VM POWERSHELL (ADMIN)]` on `win11-ep01`, from the folder holding the three files:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\s2-run-tests.ps1
    ```
    Working: one line per test (`T1 … exit=0: SOC-LAB-S2-T1`), and `C:\SOC-Stage\s2-run.log`.
-4. Stop the web server (Ctrl+C), export the three logs (Security, Sysmon/Operational,
+4. Stop the web server and remove the ufw rule (step 2), export the three logs (Security, Sysmon/Operational,
    PowerShell/Operational) and the Wazuh alerts for the run window.
 
 ## Expected events

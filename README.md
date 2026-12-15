@@ -8,13 +8,14 @@ An enterprise-style mini Security Operations Centre. It combines:
 - controlled incident response
 - an optional AI investigation assistant with guardrails
 
-> **Project status (2026-12-07): software track in progress; lab track later.**
+> **Project status (2026-12-15): software track done; lab track in progress.**
 >
-> - **Software track (now).** All software is built and tested on **public attack datasets**
+> - **Software track (done).** All software is built and tested on **public attack datasets**
 >   (EVTX-ATTACK-SAMPLES and OTRF Security-Datasets).
-> - **Lab track (later).** VMs, Wazuh, Sysmon and attack simulations, on a separate lab laptop.
->   Everything is then re-tested on our own telemetry.
-> - **Wazuh and Sigma rules** are marked "pending lab validation" until the lab track tests them.
+> - **Lab track (in progress).** A VirtualBox lab on the host laptop: Wazuh 4.14.11 on Ubuntu,
+>   and a Windows 11 endpoint with Sysmon, PowerShell logging and the Wazuh agent. Scenario 1
+>   (brute force) is validated on our own lab logs; Scenario 2 (PowerShell) is prepared.
+> - **Wazuh and Sigma rules** stay marked "pending lab validation" until a live test passes.
 >
 > A capability is listed as done only after its tests pass. VM-dependent work is never marked
 > done before it has run in the lab. See the [project plan](documentation/project-plan.md).
@@ -26,7 +27,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 0 | — | Planning & repository | ✅ Done |
 | 1 | Software | Log parser & normaliser ([notes](detection-engine/README.md)) | ✅ Done (78 tests pass) |
 | 2 | Software | Detection rules for the six scenarios ([register](test-results/detection-register.md)) | ✅ Done (15 rules, 203 tests pass; lab validation pending) |
-| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules); **pending lab validation** |
+| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 3 Wazuh rules lab-validated (Scenario 1); the rest **pending lab validation** |
 | 4 | Software | Correlation engine: alerts to incidents with stages and timelines ([notes](detection-engine/README.md)) | ✅ Done (scenario 6: 7 alerts -> 2 incidents) |
 | 5 | Software | Severity & confidence: explainable scores and P1–P4 priority ([notes](detection-engine/README.md)) | ✅ Done (scenario 6 = P1) |
 | 6 | Software | MITRE ATT&CK mapper: evidence per mapping, Navigator layers ([notes](detection-engine/README.md)) | ✅ Done (ATT&CK v20.1) |
@@ -36,8 +37,31 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 10 | Software | AI investigation assistant: pseudonymised prompts, cited and checked answers ([guardrails](ai-investigation/README.md)) | ✅ Done: mock, local Ollama and optional external backends (tested with fakes; real-model run on the personal laptop pending) |
 | 11 | Software | Response playbooks, dry run only: approval gate, hash-chained audit log, rollback plans ([controls](incident-response/README.md)) | ✅ Done (dry run; real actions in Phase 20, lab) |
 | 12 | Software | Read-only Streamlit SOC dashboard on localhost: engine results, incident timelines, score factors ([notes](detection-engine/README.md)) | ✅ Done (synthetic and public data) |
-| 13–21 | Lab | VM lab, Wazuh, endpoint telemetry, rule validation, attack simulations, live response, re-testing on our own logs | ⬜ Later |
+| 13–14 | Lab | VirtualBox lab on the host laptop; Wazuh 4.14.11 all-in-one ([lab setup](installation/lab-setup.md)) | ✅ Done |
+| 15 | Lab | Windows endpoint telemetry: audit policy, Sysmon 15.30, PowerShell logging, Wazuh agent | 🟡 Partial: 4624, 4625, 4634, 4672, 4688, 4104 and Sysmon 1 seen in Wazuh; 4698, 4720 and Sysmon 3/11/13/22 not checked yet |
+| 17–18 | Lab | Live rule validation and attack simulations | 🟡 Scenario 1 (brute force) validated ([report](scenarios/brute-force/README.md)); Scenario 2 (PowerShell) prepared ([plan](scenarios/powershell/README.md)) |
+| 16, 19–21 | Lab | Telemetry baseline, network and multi-stage scenarios, live response, full re-test on lab logs | 📋 Planned |
 | 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
+
+## Lab results so far
+
+**Scenario 1, brute force (2026-12-14):** password guessing and a password spray over SMB
+against `win11-ep01`, from inside the isolated lab.
+
+| Test | Wazuh | Python engine |
+|---|---|---|
+| 6 wrong passwords, then the right one | 100100 on the 5th failure (level 10); 100102 on the success (level 12) | PY-AUTH-001, PY-AUTH-003 |
+| Spray: 5 accounts that do not exist | 100101 on the 5th account, not before | PY-AUTH-002 |
+| Benign: 2 typos, then the right password | No custom alert | No alert |
+
+The lab found two faults that the offline tests had missed, both now fixed and covered by tests:
+
+- a regex too large for Wazuh's PCRE2 engine (rule 100120)
+- built-in level-0 rules that Wazuh tries first, which silently stopped 13 custom rules from
+  ever matching
+
+Full report, limitations and evidence hashes: [scenarios/brute-force/README.md](scenarios/brute-force/README.md).
+Incident reports from the Python engine: [investigation-reports/lab-scenario1/](investigation-reports/lab-scenario1/).
 
 ## Planned capabilities
 
