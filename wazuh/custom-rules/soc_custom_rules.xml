@@ -80,12 +80,6 @@
     <group>authentication_success,scenario_1,</group>
   </rule>
 
-</group>
-
-<group name="soc_project,pending_lab_validation,">
-
-  <!-- ============================================================ Scenario 2: PowerShell -->
-
   <!-- 61603 = built-in "Sysmon - Event 1: Process creation". OriginalFileName also catches a
        renamed powershell.exe. Accepted parameter prefixes: - / and the en, em and horizontal
        bar dashes, which PowerShell also accepts. -->
@@ -94,7 +88,7 @@
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll)$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(*UTF)(?i)(\s|^)[\-/\x{2013}\x{2014}\x{2015}](e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s+["']?[A-Za-z0-9+/]{8,}</field>
     <description>PowerShell started with an encoded command by $(win.eventdata.user)</description>
-    <info type="text">PY-PS-001 | Pending lab validation (Phase 17): not yet run in Wazuh. Wazuh cannot decode the Base64; the Python rule does.</info>
+    <info type="text">PY-PS-001 | Lab-validated 2026-12-15: fired live on T1b (encoded command started from cmd.exe). With powershell.exe as parent, the built-in 92057 (level 12) wins instead (T1). Wazuh cannot decode the Base64; the Python rule does. Evidence: scenarios/powershell/README.md</info>
     <mitre>
       <id>T1059.001</id>
       <id>T1027.010</id>
@@ -108,7 +102,7 @@
     <field name="win.eventdata.commandLine" type="pcre2">(?i)downloadstring|downloadfile|downloaddata|net\.webclient|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer|\bwget\b|\bcurl\b</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\biex\b|invoke-expression</field>
     <description>PowerShell download cradle: downloads content and runs it (command line)</description>
-    <info type="text">PY-PS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PS-001 | Lab-validated 2026-12-15: fired live on T2 (IEX + Net.WebClient.DownloadString from the lab web server). Evidence: scenarios/powershell/README.md</info>
     <mitre>
       <id>T1059.001</id>
       <id>T1105</id>
@@ -122,7 +116,7 @@
     <field name="win.eventdata.commandLine" type="pcre2">(*UTF)(?i)[\-/\x{2013}\x{2014}\x{2015}]w(i(n(d(o(w(s(t(y(l(e)?)?)?)?)?)?)?)?)?)?\s+["']?hidden\b</field>
     <field name="win.eventdata.commandLine" type="pcre2">(*UTF)(?i)[\-/\x{2013}\x{2014}\x{2015}](ep|ex(e(c(u(t(i(o(n(p(o(l(i(c(y)?)?)?)?)?)?)?)?)?)?)?)?)?)\s+["']?(bypass|unrestricted)\b</field>
     <description>PowerShell started with a hidden window and the execution policy switched off</description>
-    <info type="text">PY-PS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PS-001 | Lab-validated 2026-12-15: fired live on T3 (-WindowStyle Hidden -ExecutionPolicy Bypass). Evidence: scenarios/powershell/README.md</info>
     <mitre>
       <id>T1059.001</id>
       <id>T1564.003</id>
@@ -137,7 +131,7 @@
     <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)downloadstring|downloadfile|downloaddata|net\.webclient|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|start-bitstransfer|\bwget\b|\bcurl\b</field>
     <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\biex\b|invoke-expression</field>
     <description>PowerShell script block downloads content and runs it as code</description>
-    <info type="text">PY-PS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PS-002 | Lab-validated 2026-12-15: fired live on the T2 script block (4104). Evidence: scenarios/powershell/README.md</info>
     <mitre>
       <id>T1059.001</id>
       <id>T1105</id>
@@ -150,13 +144,19 @@
     <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)frombase64string</field>
     <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\biex\b|invoke-expression</field>
     <description>PowerShell script block decodes Base64 and runs the result as code</description>
-    <info type="text">PY-PS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PS-002 | Lab-validated 2026-12-15: fired live on the T4 script block (FromBase64String + Invoke-Expression). Evidence: scenarios/powershell/README.md</info>
     <mitre>
       <id>T1059.001</id>
       <id>T1140</id>
     </mitre>
     <group>scenario_2,</group>
   </rule>
+
+</group>
+
+<group name="soc_project,pending_lab_validation,">
+
+  <!-- ============================================================ Scenario 2: PowerShell -->
 
   <!-- 92047 = built-in "Office application started mshta.exe" (level 12, loaded first): it is
        an extra parent so that mshta children still reach this rule. -->

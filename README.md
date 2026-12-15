@@ -27,7 +27,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 0 | — | Planning & repository | ✅ Done |
 | 1 | Software | Log parser & normaliser ([notes](detection-engine/README.md)) | ✅ Done (78 tests pass) |
 | 2 | Software | Detection rules for the six scenarios ([register](test-results/detection-register.md)) | ✅ Done (15 rules, 203 tests pass; lab validation pending) |
-| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 3 Wazuh rules lab-validated (Scenario 1); the rest **pending lab validation** |
+| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 8 Wazuh rules lab-validated (Scenarios 1 and 2); the rest **pending lab validation** |
 | 4 | Software | Correlation engine: alerts to incidents with stages and timelines ([notes](detection-engine/README.md)) | ✅ Done (scenario 6: 7 alerts -> 2 incidents) |
 | 5 | Software | Severity & confidence: explainable scores and P1–P4 priority ([notes](detection-engine/README.md)) | ✅ Done (scenario 6 = P1) |
 | 6 | Software | MITRE ATT&CK mapper: evidence per mapping, Navigator layers ([notes](detection-engine/README.md)) | ✅ Done (ATT&CK v20.1) |
@@ -39,7 +39,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 12 | Software | Read-only Streamlit SOC dashboard on localhost: engine results, incident timelines, score factors ([notes](detection-engine/README.md)) | ✅ Done (synthetic and public data) |
 | 13–14 | Lab | VirtualBox lab on the host laptop; Wazuh 4.14.11 all-in-one ([lab setup](installation/lab-setup.md)) | ✅ Done |
 | 15 | Lab | Windows endpoint telemetry: audit policy, Sysmon 15.30, PowerShell logging, Wazuh agent | 🟡 Partial: 4624, 4625, 4634, 4672, 4688, 4104 and Sysmon 1 seen in Wazuh; 4698, 4720 and Sysmon 3/11/13/22 not checked yet |
-| 17–18 | Lab | Live rule validation and attack simulations | 🟡 Scenario 1 (brute force) validated ([report](scenarios/brute-force/README.md)); Scenario 2 (PowerShell) prepared ([plan](scenarios/powershell/README.md)) |
+| 17–18 | Lab | Live rule validation and attack simulations | 🟡 Scenario 1 (brute force) validated ([report](scenarios/brute-force/README.md)); Scenario 2 (PowerShell) validated ([report](scenarios/powershell/README.md)) |
 | 16, 19–21 | Lab | Telemetry baseline, network and multi-stage scenarios, live response, full re-test on lab logs | 📋 Planned |
 | 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
 
@@ -64,6 +64,13 @@ The lab found two faults that the offline tests had missed, both now fixed and c
   ever matching
 
 Full report, limitations and evidence hashes: [scenarios/brute-force/README.md](scenarios/brute-force/README.md).
+
+**Scenario 2, suspicious PowerShell (2026-12-15):** encoded command, download cradle from the lab
+web server, hidden window with policy bypass, Base64 decoded and run. Every attack test raised
+its planned Wazuh alert (100110–100114, or built-in 92057) and Python alert (PY-PS-001/002);
+`Get-Process` and a plain download stayed free of custom alerts. Open finding: Sysmon logged no
+network events, so 100140 is still unvalidated.
+Report: [scenarios/powershell/README.md](scenarios/powershell/README.md).
 Incident reports from the Python engine: [investigation-reports/lab-scenario1/](investigation-reports/lab-scenario1/).
 
 ## Planned capabilities

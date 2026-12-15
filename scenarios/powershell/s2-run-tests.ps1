@@ -12,7 +12,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$Plan = (Join-Path $PSScriptRoot "s2-tests.json"),
+    [string]$Plan = "",             # default: s2-tests.json next to this script (set below)
     [string]$Log = "C:\SOC-Stage\s2-run.log",
     [int]$GapSeconds = 20,          # pause between tests, so each test's alerts stand apart
     [string[]]$Only = @()           # run only these test IDs, for example -Only T2,B2
@@ -25,7 +25,13 @@ if ($env:COMPUTERNAME -ne "WIN11-EP01") {
     throw "This script only runs on the lab endpoint win11-ep01 (this is $env:COMPUTERNAME)."
 }
 
-$plan = Get-Content -Raw -Path $Plan | ConvertFrom-Json
+# With -File, "-Only B1,B2" arrives as one string "B1,B2", so split each entry on commas.
+$Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults, so set it here.
+if (-not $Plan) { $Plan = Join-Path $PSScriptRoot "s2-tests.json" }
+# PowerShell names ignore case: $plan would be the [string] parameter $Plan, so use $planData.
+$planData = Get-Content -Raw -Path $Plan | ConvertFrom-Json
 $powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 
 function Get-EncodedCommand([string]$Text) {
@@ -42,11 +48,11 @@ function Join-Arguments([string[]]$Arguments) {
 New-Item -ItemType Directory -Force -Path (Split-Path $Log) | Out-Null
 "test,start_utc,pid,exit_code,output" | Set-Content -Path $Log -Encoding utf8
 
-foreach ($test in $plan.tests) {
+foreach ($test in $planData.tests) {
     if ($Only.Count -gt 0 -and $test.id -notin $Only) { continue }
 
     $arguments = foreach ($arg in $test.args) {
-        $value = $arg.Replace("{PAYLOAD_URL}", $plan.payload_url)
+        $value = $arg.Replace("{PAYLOAD_URL}", $planData.payload_url)
         if ($value -eq "{ENCODED}") { $value = Get-EncodedCommand $test.encode }
         $value
     }

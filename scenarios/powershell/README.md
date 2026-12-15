@@ -1,8 +1,10 @@
 # Scenario 2: suspicious PowerShell on a Windows endpoint (lab validation)
 
-**Status: prepared, not yet run.** The tests and their expected results are fixed below and
-checked offline (`tests/test_scenario2_plan.py`). The Results columns are filled in after the
-live run.
+**Result: passed with findings (2026-12-15).** Every attack test raised its planned Wazuh alert
+and its planned Python alert; both benign tests stayed free of custom alerts. Defender detected
+nothing. Two findings: T1b also raised built-in 92057 on `cmd.exe` itself, and Sysmon logged no
+network event (3) for T2 or B2, so 100140 could not be validated. The plan is checked offline in
+`tests/test_scenario2_plan.py`.
 
 ## Files
 
@@ -40,6 +42,7 @@ Run order:
    powershell -NoProfile -ExecutionPolicy Bypass -File .\s2-run-tests.ps1
    ```
    Working: one line per test (`T1 … exit=0: SOC-LAB-S2-T1`), and `C:\SOC-Stage\s2-run.log`.
+   To run some tests only: `-Only B1,B2` (accepted with `-File` too since 2026-12-15).
 4. Stop the web server and remove the ufw rule (step 2), export the three logs (Security, Sysmon/Operational,
    PowerShell/Operational) and the Wazuh alerts for the run window.
 
@@ -50,8 +53,8 @@ Run order:
 | Sysmon 1 | Microsoft-Windows-Sysmon/Operational | Process start with full command line, parent and hashes; feeds 100110–100112 and PY-PS-001 |
 | Security 4688 | Security | The same process start from Windows' own auditing; PY-PS-001 pairs it with Sysmon 1 |
 | PowerShell 4104 | Microsoft-Windows-PowerShell/Operational | The script text PowerShell actually ran, after decoding; feeds 100113, 100114 and PY-PS-002 |
-| Sysmon 3 | Sysmon | T2 and B2 connect to 10.10.10.10:8000 |
-| Sysmon 11 | Sysmon | B2 writes the downloaded file |
+| Sysmon 3 | Sysmon | T2 and B2 connect to 10.10.10.10:8000. **Not logged in the run** (see Findings) |
+| Sysmon 11 | Sysmon | Not expected after all: the Sysmon config logs file creation only in Startup folders, and B2 writes to `%TEMP%` |
 
 ## Tests and results
 
@@ -60,19 +63,53 @@ Run order:
 
 | Test | What it does | Custom rule (process / script block) | Wazuh alert (process / script block) | Python | Result |
 |---|---|---|---|---|---|
-| T1 | `-EncodedCommand`, parent powershell.exe | – / – | 92057 / 91802 | PY-PS-001 | pending |
-| T1b | Same, started from cmd.exe | 100110 / – | 100110 / 91802 | PY-PS-001 | pending |
-| T2 | Download cradle (`IEX … DownloadString`) from the lab web server | 100111 / 100113 | 100111 / 100113 | PY-PS-001, PY-PS-002 | pending |
-| T3 | `-WindowStyle Hidden -ExecutionPolicy Bypass` | 100112 / – | 100112 / 91802 | PY-PS-001 | pending |
-| T4 | `FromBase64String` then `Invoke-Expression` | – / 100114 | 92027 / 100114 | PY-PS-002 | pending |
-| B1 | Benign: `Get-Process` | – / – | 92027 / 91815 | none | pending |
-| B2 | Benign: download a file with `Invoke-WebRequest`, not run it | – / – | 92028 / 91816 | none | pending |
+| T1 | `-EncodedCommand`, parent powershell.exe | – / – | 92057 / 91802 | PY-PS-001 | ✅ 92057 (level 12). 4104 matched 91802 (level 0: no alert, as planned). PY-PS-001 |
+| T1b | Same, started from cmd.exe | 100110 / – | 100110 / 91802 | PY-PS-001 | ✅ 100110 (level 10) on powershell.exe, **plus** 92057 on cmd.exe (finding 1). PY-PS-001 |
+| T2 | Download cradle (`IEX … DownloadString`) from the lab web server | 100111 / 100113 | 100111 / 100113 | PY-PS-001, PY-PS-002 | ✅ 100111 (level 12), 100113 (level 12). PY-PS-001 (high), PY-PS-002. No Sysmon 3 (finding 2) |
+| T3 | `-WindowStyle Hidden -ExecutionPolicy Bypass` | 100112 / – | 100112 / 91802 | PY-PS-001 | ✅ 100112 (level 10). PY-PS-001 |
+| T4 | `FromBase64String` then `Invoke-Expression` | – / 100114 | 92027 / 100114 | PY-PS-002 | ✅ 92027 (level 4), 100114 (level 12). PY-PS-002 |
+| B1 | Benign: `Get-Process` | – / – | 92027 / 91815 | none | ✅ 92027 and 91815 (level 4), no 1001xx. No Python alert |
+| B2 | Benign: download a file with `Invoke-WebRequest`, not run it | – / – | 92028 / 91816 | none | ✅ 91816 (level 4); 92028 is level 0 (no alert). No 1001xx. No Python alert |
 | T5 | Office app starts PowerShell (100115, PY-PS-003) | not run: Office is not installed | | | planned |
 
 **Offline finding (2026-12-15):** in T1 the built-in rule 92057 (level 12, "Powershell.exe spawned
 a powershell process which executed a base64 encoded command") is tried before our 100110
 (level 10), because the parent is powershell.exe. The attack is still alerted on, by the
 built-in rule. T1b checks that 100110 fires when the parent is something else.
+
+## Live run (2026-12-15)
+
+| Item | Value |
+|---|---|
+| When | 21:19–21:31 UTC (endpoint clock; it ran up to 5 minutes behind the manager after the freezes below) |
+| Rule file on the manager | SHA-256 `45279f42…` |
+| Rollback point | Offline snapshots `s1-rerun-ok-2026-12-15` of both VMs |
+| Isolation | Both NAT cables disconnected; ufw on `soc-server` opened TCP 8000 to 10.10.10.20 only, closed after the run |
+| Defender | Real-time protection on; no detections |
+
+How the run went:
+
+- Both VMs froze for 6–11 minutes shortly after boot (`soc-server`: `soft lockup - CPU#1 stuck for
+  340s`; VirtualBox: `win11-ep01` heartbeat lost for 661 s). The host was on AC and did not sleep.
+- The runner had two bugs that only show in Windows PowerShell 5.1, both fixed: `$PSScriptRoot`
+  is empty in `param()` defaults, and `$plan` (the JSON) is the same variable as the `[string]`
+  parameter `$Plan`, because PowerShell names ignore case.
+- T1–T4 ran over SSH. The session then stalled and was cut, after B1 and B2 had started but
+  before their log lines were written. B1 and B2 were run again, one at a time, through Guest
+  Additions. Both runs gave the same alerts, so B1 and B2 each appear twice in Wazuh.
+
+## Findings
+
+1. **T1b also fired built-in 92057 on `cmd.exe`.** `cmd.exe /c powershell.exe -EncodedCommand …`
+   has PowerShell as its parent and the encoded command on its own command line, which is what
+   92057 matches. The PowerShell child then fired 100110 as planned. An analyst sees two alerts
+   for one action; that is acceptable, and the offline plan model only covers the PowerShell
+   process.
+2. **Sysmon logged no network connection (event 3) for T2 or B2,** and none for a diagnostic web
+   request at 21:39. The config includes `powershell.exe`, Sysmon was running with no errors,
+   and the whole log holds only 2 event-3 records, one of them a check at 21:17 that fired
+   100140. So event 3 is unreliable on this endpoint; cause not found yet (open). Rule 100140
+   stays **pending lab validation**.
 
 ## Pass/fail checks
 
@@ -96,5 +133,16 @@ A test passes only if all of these hold:
 
 ## Evidence
 
-Kept off Git (raw logs) in `C:\SOC-Lab\evidence\scenario2\` on the host laptop, with SHA-256
-hashes listed here after the run.
+- Incident reports from the Python engine (analyst conclusion pending):
+  [investigation-reports/lab-scenario2/](../../investigation-reports/lab-scenario2/)
+- Raw evidence, kept off Git (raw logs), in `C:\SOC-Lab\evidence\scenario2\` on the host laptop:
+
+| File | SHA-256 | Contents |
+|---|---|---|
+| `s2-sysmon.evtx` | `16c7a545…46b78168` | Sysmon 1/3/11, 21:18–21:33 UTC (endpoint clock) |
+| `s2-security.evtx` | `07851f48…5488c428` | Security 4688, same window |
+| `s2-powershell.evtx` | `9123f008…124da67e` | PowerShell 4104, same window |
+| `s2-run.log` | `3b4ae7e7…7f61d68e` | Runner log, T1–T4 |
+| `s2-run-B1.log`, `s2-run-B2.log` | `55c0e92b…91673998`, `a9fbea2f…02f20364` | Runner logs of the B1/B2 re-run |
+| `wazuh-alerts.jsonl` | `4b5b84d7…4a5ea7e4` | 763 Wazuh alerts from `win11-ep01`, 21:15–21:41 UTC (manager clock) |
+
