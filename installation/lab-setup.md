@@ -306,3 +306,11 @@ a managed corporate PC.
   after a minute fixed it.
 - Cause: VirtualBox running on top of the Windows hypervisor (NEM mode). If it happens, wait about
   a minute and refresh; don't restart services.
+
+## Remaining Phase 13 items (2026-12-15/16)
+
+1. **Rule file updated on the manager.** Installed the committed `soc_custom_rules.xml`
+   (SHA-256 `3ba3bdec91f26019…`, with the `lab_validated` group for 100100–100102 and
+   100110–100114). `wazuh-analysisd -t` exit 0, manager restarted, no rule errors in `ossec.log`
+   (only the expected vulnerability-feed DNS errors, NAT is off). Previous file kept as
+   `/root/soc_custom_rules.xml.45279f42`.
