@@ -36,4 +36,4 @@ def test_register_file_is_up_to_date(dataset_file):
         "register is stale: run python -m soc_engine.rulesets.register"
     )
     assert "DOES NOT MATCH" not in expected
-    assert expected.count("Pending lab validation") >= 45  # every Wazuh and Sigma rule row not yet lab-validated
+    assert expected.count("Pending lab validation") >= 44  # every Wazuh and Sigma rule row not yet lab-validated

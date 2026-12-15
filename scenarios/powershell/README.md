@@ -3,7 +3,7 @@
 **Result: passed with findings (2026-12-15).** Every attack test raised its planned Wazuh alert
 and its planned Python alert; both benign tests stayed free of custom alerts. Defender detected
 nothing. Two findings: T1b also raised built-in 92057 on `cmd.exe` itself, and Sysmon logged no
-network event (3) for T2 or B2, so 100140 could not be validated. The plan is checked offline in
+network event (3) for T2 or B2. 100140 was validated separately on 2026-12-16 (see Findings). The plan is checked offline in
 `tests/test_scenario2_plan.py`.
 
 ## Files
@@ -118,8 +118,17 @@ How the run went:
 2. **Sysmon logged no network connection (event 3) for T2 or B2,** and none for a diagnostic web
    request at 21:39. The config includes `powershell.exe`, Sysmon was running with no errors,
    and the whole log holds only 2 event-3 records, one of them a check at 21:17 that fired
-   100140. So event 3 is unreliable on this endpoint; cause not found yet (open). Rule 100140
-   stays **pending lab validation**.
+   100140. Follow-up on 2026-12-16 (Sysmon config confirmed loaded, network logging enabled):
+   - Two raw socket connections from PowerShell (`Net.Sockets.TcpClient`) to 10.10.10.10:1514 and
+     :1515 were logged as event 3 within 2 s, and Wazuh raised **100140** (level 6) for each, with
+     the right process ID and port. 100140 is now **lab-validated**.
+   - A plain `Invoke-WebRequest` download from a temporary web server on 10.10.10.10:8000 worked
+     (the server logged `GET /hello.txt` from 10.10.10.20), but Sysmon logged **no** event 3 for
+     it, the same as T2 and B2.
+   - So on this endpoint Sysmon 15.30 sees direct socket connections from PowerShell but misses
+     its HTTP downloads. Cause still unknown. Download cradles are covered by 100111 (command
+     line) and 100113 (script block), not by 100140.
+   - Event times on `win11-ep01` are in US Pacific time (the VM's time zone); Wazuh shows UTC.
 
 ## Pass/fail checks
 

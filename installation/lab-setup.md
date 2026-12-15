@@ -310,7 +310,13 @@ a managed corporate PC.
 ## Remaining Phase 13 items (2026-12-15/16)
 
 1. **Rule file updated on the manager.** Installed the committed `soc_custom_rules.xml`
-   (SHA-256 `3ba3bdec91f26019…`, with the `lab_validated` group for 100100–100102 and
+   (SHA-256 `3ba3bdec91f26019…`, then `5b8e3a4bd845d169…` after item 2, with the `lab_validated` group for 100100–100102 and
    100110–100114). `wazuh-analysisd -t` exit 0, manager restarted, no rule errors in `ossec.log`
    (only the expected vulnerability-feed DNS errors, NAT is off). Previous file kept as
    `/root/soc_custom_rules.xml.45279f42`.
+2. **Sysmon event 3 and rule 100140.** Running config confirmed (`Sysmon64 -c`: network connection
+   enabled, PowerShell in the include list). Raw PowerShell socket connections to 10.10.10.10:1514
+   and :1515 logged event 3 and fired 100140 live. An `Invoke-WebRequest` download from a
+   temporary web server (port 8000, ufw rule for 10.10.10.20 only, both removed after) logged no
+   event 3. Details: `scenarios/powershell/README.md` (Findings). Note: `soc-server` port 22 is
+   not open to the endpoint, so use 1514/1515 for connection tests.

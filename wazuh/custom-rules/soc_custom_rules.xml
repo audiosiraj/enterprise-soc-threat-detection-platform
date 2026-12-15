@@ -152,6 +152,19 @@
     <group>scenario_2,</group>
   </rule>
 
+  <!-- Scenario 4 rule validated early (2026-12-16); parent notes are in the Scenario 4 section. -->
+  <rule id="100140" level="6">
+    <if_sid>92101</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh|powershell_ise)\.exe$</field>
+    <field name="win.eventdata.initiated">^true$</field>
+    <description>PowerShell connected to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
+    <info type="text">PY-NET-002 | Lab-validated 2026-12-16: fired live on Sysmon event 3 for PowerShell socket connections to 10.10.10.10:1514 and :1515. Limitation: on this endpoint Sysmon logged no event 3 for an Invoke-WebRequest HTTP download, so download cradles rely on 100111/100113. Evidence: scenarios/powershell/README.md (Findings)</info>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>scenario_4,</group>
+  </rule>
+
 </group>
 
 <group name="soc_project,pending_lab_validation,">
@@ -332,20 +345,9 @@
        T1059.001. The other programs are Windows binaries that attackers misuse (mshta,
        rundll32, regsvr32, certutil, wscript, cscript); the right technique depends on the
        program, so those rules map none and the Python rule maps one per program.
-       100140 hangs under the built-in 92101 ("Powershell process communicating over TCP"),
+       100140 (moved to the lab_validated group above) hangs under the built-in 92101 ("Powershell process communicating over TCP"),
        so the built-in 92102 (RPC) and 92103 (LDAP) alerts, loaded first at the same level,
        keep priority. PowerShell over UDP is not covered. -->
-  <rule id="100140" level="6">
-    <if_sid>92101</if_sid>
-    <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh|powershell_ise)\.exe$</field>
-    <field name="win.eventdata.initiated">^true$</field>
-    <description>PowerShell connected to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
-    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
-    <mitre>
-      <id>T1059.001</id>
-    </mitre>
-    <group>scenario_4,</group>
-  </rule>
 
   <rule id="100141" level="6">
     <if_sid>61605, 92101, 92108</if_sid>
