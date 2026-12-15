@@ -46,7 +46,9 @@ Key fields seen in every 4625: `logonType 3` (network), `ipAddress 10.10.10.10`,
   failures for *other* accounts from the same source also count. One test without a quiet gap
   fired on the 2nd new account because of this.
 - 100102 fires on any success within 10 minutes of a 100100 alert from the same source and
-  account, even if the user then only mistyped twice.
+  account, even if the user then only mistyped twice. A success for another account or from
+  another source IP should not fire (`same_field` on both); that is checked offline only, and a
+  live re-test is pending.
 - Only NTLM over SMB was tested. RDP (logon type 10) and Kerberos were not.
 - Attacker and SIEM are the same host.
 
@@ -57,5 +59,5 @@ Key fields seen in every 4625: `logonType 3` (network), `ipAddress 10.10.10.10`,
 - Raw evidence, kept off Git (raw logs): `C:\SOC-Lab\evidence\scenario1\` on the host laptop.
   - `s1-security.evtx`: SHA-256 `ac642e95…ef5f0`, Security 4624/4625/4634/4740, 21:33–22:04 UTC
   - `wazuh-alerts.jsonl`: SHA-256 `5e7c2e81…5820c`, 96 Wazuh alerts
-- Rule file installed on the manager: SHA-256 `6a11fe43…` (same as `wazuh/custom-rules/soc_custom_rules.xml`)
+- Rule file installed on the manager for these tests: SHA-256 `6a11fe43…` (the repo file at commit `0bba606`). Later commits changed only comments and `<info>` text; the manager gets the new file at the next re-install.
 - Dashboard screenshots: pending, `screenshots/scenario1-*.png`

@@ -100,6 +100,18 @@ def test_success_after_failures_quiet_cases():
     assert rule.detect(failures[:4] + [logon(at=60)]) == []  # only four failures
 
 
+def test_success_after_failures_needs_same_account_and_source():
+    # A success right after a brute-force burst fires only for the attacked account, from the
+    # attacking source, on the attacked host. Anything else is someone else's normal logon.
+    failures = [failed_logon(at=10 * n) for n in range(5)]
+    rule = SuccessAfterFailures()
+
+    assert rule.detect(failures + [logon(at=60, user="carol")]) == []  # other account
+    assert rule.detect(failures + [logon(at=60, src_ip="198.51.100.7")]) == []  # other source
+    assert rule.detect(failures + [logon(at=60, host="WS02.lab.local")]) == []  # other host
+    assert len(rule.detect(failures + [logon(at=60)])) == 1  # same account, source and host
+
+
 def test_failure_reason_reads_substatus_then_status():
     assert failure_reason(failed_logon(at=0, sub_status="0xC0000064")) == (
         "user name does not exist (0xc0000064)"

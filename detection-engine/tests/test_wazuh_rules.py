@@ -133,6 +133,31 @@ def test_history_rules_use_the_python_thresholds():
         assert not BY_ID[rule_id].modelled  # they need history: never matched by the model
 
 
+def wazuh_same_fields_match(rule: WazuhRule, earlier: dict, current: dict) -> bool:
+    """Wazuh's same_field check: every listed field equal in the earlier and current event.
+
+    With if_matched_sid, the earlier event is the one that raised the matched rule (100100).
+    This models that comparison only; the live re-test is still pending.
+    """
+    return all(earlier.get(name) == current.get(name) for name in rule.same_fields)
+
+
+def test_success_after_brute_force_is_scoped_to_the_same_account_and_source():
+    rule, burst = BY_ID[100102], BY_ID[100100]
+    scope = {"win.eventdata.targetUserName", "win.eventdata.ipAddress"}
+    assert rule.if_matched_sid == 100100 and rule.timeframe == 600
+    assert scope <= set(rule.same_fields) and scope <= set(burst.same_fields)
+    assert "pending live re-test" in rule.info[0]
+
+    alert = {"win.eventdata.targetUserName": "scen1user", "win.eventdata.ipAddress": "10.10.10.10"}
+    other_user = {**alert, "win.eventdata.targetUserName": "alice"}
+    other_source = {**alert, "win.eventdata.ipAddress": "10.10.10.30"}
+
+    assert wazuh_same_fields_match(rule, alert, dict(alert))
+    assert not wazuh_same_fields_match(rule, alert, other_user)
+    assert not wazuh_same_fields_match(rule, alert, other_source)
+
+
 def test_regex_dialect_translation():
     en_dash = chr(0x2013)  # chr turns a Unicode number into the character
     assert re.search(pcre2_to_python(r"(*UTF)[\x{2013}]enc"), en_dash + "enc")

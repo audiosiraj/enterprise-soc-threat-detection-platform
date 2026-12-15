@@ -100,7 +100,7 @@ Do not edit by hand: `tests/test_rules_register.py` fails when this file is out 
 | Actual result | Public datasets: quiet on all 7 files. Matches the expected result. |
 | False-positive considerations | A user who forgot their password, tried several times and then got it right; check the source, the time of day and what the session did next. |
 | Limitations | Does not link failures and success across different sources (for example a VPN pool), or failures on one host with a success on another. |
-| Validation evidence | `tests/test_rules_authentication.py::test_success_after_failures_fires_with_account_scope`<br>`tests/test_rules_authentication.py::test_success_after_failures_reports_once_per_attack`<br>`tests/test_rules_authentication.py::test_success_after_failures_quiet_cases`<br>`tests/test_rules_engine.py::test_multi_stage_attack_every_stage_detected`<br>`tests/test_rules_public_datasets.py::test_alert_counts_on_public_files_match_the_register` |
+| Validation evidence | `tests/test_rules_authentication.py::test_success_after_failures_fires_with_account_scope`<br>`tests/test_rules_authentication.py::test_success_after_failures_reports_once_per_attack`<br>`tests/test_rules_authentication.py::test_success_after_failures_quiet_cases`<br>`tests/test_rules_authentication.py::test_success_after_failures_needs_same_account_and_source`<br>`tests/test_rules_engine.py::test_multi_stage_attack_every_stage_detected`<br>`tests/test_rules_public_datasets.py::test_alert_counts_on_public_files_match_the_register` |
 
 ## PY-PS-001: Suspicious PowerShell command line
 

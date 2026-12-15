@@ -272,6 +272,7 @@ class SuccessAfterFailures(Rule):
         "test_rules_authentication.py::test_success_after_failures_fires_with_account_scope",
         "test_rules_authentication.py::test_success_after_failures_reports_once_per_attack",
         "test_rules_authentication.py::test_success_after_failures_quiet_cases",
+        "test_rules_authentication.py::test_success_after_failures_needs_same_account_and_source",
         "test_rules_engine.py::test_multi_stage_attack_every_stage_detected",
     )
 
