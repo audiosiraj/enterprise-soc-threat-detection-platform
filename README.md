@@ -45,8 +45,11 @@ An enterprise-style mini Security Operations Centre. It combines:
 
 ## Lab results so far
 
-**Scenario 1, brute force (2026-12-14):** password guessing and a password spray over SMB
-against `win11-ep01`, from inside the isolated lab.
+**Scenario 1, brute force (2026-12-14, re-run 2026-12-15):** password guessing and a password
+spray over SMB against `win11-ep01`, from inside the isolated lab. The re-run also confirmed
+live that 100102 stays quiet for another account or another source IP.
+Screenshots: [alerts](screenshots/scenario1-alerts.png),
+[negative tests](screenshots/scenario1-negative-tests.png).
 
 | Test | Wazuh | Python engine |
 |---|---|---|

@@ -137,7 +137,7 @@ def wazuh_same_fields_match(rule: WazuhRule, earlier: dict, current: dict) -> bo
     """Wazuh's same_field check: every listed field equal in the earlier and current event.
 
     With if_matched_sid, the earlier event is the one that raised the matched rule (100100).
-    This models that comparison only; the live re-test is still pending.
+    This models that comparison only. The live re-test on 2026-12-15 agreed with it.
     """
     return all(earlier.get(name) == current.get(name) for name in rule.same_fields)
 
@@ -147,7 +147,7 @@ def test_success_after_brute_force_is_scoped_to_the_same_account_and_source():
     scope = {"win.eventdata.targetUserName", "win.eventdata.ipAddress"}
     assert rule.if_matched_sid == 100100 and rule.timeframe == 600
     assert scope <= set(rule.same_fields) and scope <= set(burst.same_fields)
-    assert "pending live re-test" in rule.info[0]
+    assert "live re-test 2026-12-15 passed" in rule.info[0]
 
     alert = {"win.eventdata.targetUserName": "scen1user", "win.eventdata.ipAddress": "10.10.10.10"}
     other_user = {**alert, "win.eventdata.targetUserName": "alice"}

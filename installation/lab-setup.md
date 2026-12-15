@@ -267,7 +267,7 @@ a managed corporate PC.
   rules, and not investigated.
 - Results: [scenarios/brute-force/README.md](../scenarios/brute-force/README.md).
 
-## `soc-server` disk failure after host sleep (2026-12-15) ⚠️ open
+## `soc-server` disk failure after host sleep (2026-12-15) ✅ recovered by snapshot restore
 
 - **Cause:** the laptop slept overnight on battery (Modern Standby) with both VMs running. On
   wake at 08:33 the guest logged CPU stalls of up to 13334 s, then `I/O error, dev sda` and
@@ -280,5 +280,17 @@ a managed corporate PC.
   (settings restored to 4 vCPU, default). Suspected: the host's hypervisor did not resume
   cleanly from sleep. Next step: restart the host laptop, then boot `soc-server` and check
   `fsck`, `findmnt /` (rw) and the four Wazuh services.
+- **After the host restart:** the broken disk still stalled at 3.6 s, every time. GRUB showed only
+  one kernel (6.8.0-155, from 13 Dec), so no half-written kernel update. A linked clone of
+  `13.3-wazuh-sysmon-ingest-ok` booted to the login prompt in 90 s, which put the fault in the
+  current disk state, not in VirtualBox or the host. The clone was deleted afterwards.
+- **Recovery (user's choice):** restored `13.3-wazuh-sysmon-ingest-ok` (14 Dec 20:57 UTC). The
+  broken state is kept as snapshot `pre-fsck-2026-12-15`. That snapshot predates the Scenario 1
+  tests, so the current rule file was installed again (SHA-256 `45279f42…`), `smbclient`
+  reinstalled with NAT on, then NAT off, and Scenario 1 re-run on 15 Dec.
+- **Second standby, same day:** with the charger flapping, the host entered Modern Standby from
+  18:29 to 18:38 while `soc-server` ran (guest: `soft lockup - CPU#1 stuck for 510s`). This time
+  the disk stayed read-write with no I/O errors. A `SetThreadExecutionState` keep-awake request
+  did not stop Modern Standby on battery.
 - **Rule from now on:** never leave VMs running on battery. Shut both down cleanly before
   leaving the laptop.

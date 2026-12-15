@@ -64,15 +64,15 @@
   <!-- 60106 = built-in "Windows Logon Success" (4624). The success must follow a 100100 alert
        for the same account and source within 10 minutes: with if_matched_sid, each same_field
        is compared with the event that raised 100100, so a success for another account, or
-       from another source IP, does not fire. The live test (2026-12-14) only covered the
-       matching case; the two non-matching cases are pending a live re-test. -->
+       from another source IP, does not fire. Live re-test 2026-12-15: another account and
+       another source IP after a 100100 alert gave only 92657; the matching success gave 100102. -->
   <rule id="100102" level="12" timeframe="600">
     <if_sid>60106, 92651, 60194, 60232</if_sid>
     <if_matched_sid>100100</if_matched_sid>
     <same_field>win.eventdata.targetUserName</same_field>
     <same_field>win.eventdata.ipAddress</same_field>
     <description>Successful logon for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress) after a brute-force burst</description>
-    <info type="text">PY-AUTH-003 | Lab-validated 2026-12-14: fired live on the 4624 after a 100100 alert; quiet on 2 typos then success with no 100100 in the last 10 minutes. Same-account and same-source scope: checked offline 2026-12-15, pending live re-test. Evidence: scenarios/brute-force/README.md</info>
+    <info type="text">PY-AUTH-003 | Lab-validated 2026-12-14: fired live on the 4624 after a 100100 alert; quiet on 2 typos then success with no 100100 in the last 10 minutes. Same-account and same-source scope: live re-test 2026-12-15 passed (other account and other source IP stayed quiet). Evidence: scenarios/brute-force/README.md</info>
     <mitre>
       <id>T1110.001</id>
       <id>T1078</id>
