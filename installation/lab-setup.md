@@ -320,3 +320,19 @@ a managed corporate PC.
    temporary web server (port 8000, ufw rule for 10.10.10.20 only, both removed after) logged no
    event 3. Details: `scenarios/powershell/README.md` (Findings). Note: `soc-server` port 22 is
    not open to the endpoint, so use 1514/1515 for connection tests.
+3. **Remaining Phase 15 events reach Wazuh** (safe actions on `win11-ep01`, each undone at once;
+   times UTC, 2026-12-15):
+
+   | Action | Endpoint event | Wazuh alert |
+   |---|---|---|
+   | Disabled scheduled task `SOC-LAB-S3-Task` running `cmd /c echo`, deleted after 10 s | 4698, 4699 | **100120** (level 10, task runs a shell) at 23:40:39; 4699 has no alerting rule |
+   | Local user `s3testuser`, random password never shown, deleted after 5 s | 4720, 4726 | 60109 (level 8) and 60111 (level 8) |
+   | HKCU Run value `SOCLabS3Test` → notepad.exe, deleted after 5 s | Sysmon 13, 12 | **100124** (level 10, Run key value set) at 23:40:58 |
+   | DNS lookups of `soc-lab-s3-test.invalid` and `.example.com` from PowerShell | Sysmon 22 (×2) | **100143** (level 6) for each |
+   | Text file in the Startup folder, deleted after 5 s | Sysmon 11 | **100128** (level 10) at 23:42:01 |
+   | PowerShell socket connections (item 2) | Sysmon 3 | **100140** (level 6) |
+
+   100120, 100124, 100128 and 100143 fired live here for the first time, but they stay **pending
+   lab validation**: their scenarios (3 and 4), including benign negative tests, have not been
+   run. Phase 15 is complete. `logall` is off, so events without an alerting rule (4699,
+   Sysmon 12) are checked on the endpoint only.
