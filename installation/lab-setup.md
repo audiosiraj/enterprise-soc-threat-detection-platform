@@ -336,3 +336,21 @@ a managed corporate PC.
    lab validation**: their scenarios (3 and 4), including benign negative tests, have not been
    run. Phase 15 is complete. `logall` is off, so events without an alerting rule (4699,
    Sysmon 12) are checked on the endpoint only.
+4. **`win11-ep01` blue screen of 2026-12-14 analysed.** Only one crash so far (System log
+   event 1001 at 20:38 UTC, event 41 at 20:36).
+   - Bugcheck **0xA IRQL_NOT_LESS_OR_EQUAL**, parameters: address referenced
+     `0xffff808755d6c000`, IRQL `0xFF` (HIGH_LEVEL), access flags `0xd6`, faulting instruction
+     `0xfffff80584cb2218`.
+   - Method: no debugger installed (no internet in the lab). The minidump
+     `C:\Windows\Minidump\121426-55109-01.dmp` (SHA-256 `6038680a…cf60f6`, copy in
+     `C:\SOC-Lab\evidence\crash-2026-12-14\`, outside the repo) was parsed with a small Python
+     script: the dump header, its list of 161 loaded drivers (name, base, size) and the saved
+     call stack.
+   - **Driver involved: `ntoskrnl.exe` itself** (offset +0x6B2218). The saved call stack holds
+     addresses from `ntoskrnl.exe` only. `SysmonDrv.sys`, `VBoxGuest.sys`, `VBoxSF.sys`,
+     `VBoxMouse.sys` and Defender's `WdFilter.sys` / `WdNisDrv.sys` were loaded but are **not** on
+     the faulting stack, so there is no evidence that Sysmon caused it.
+   - Interpretation (unproven): a kernel fault at HIGH_LEVEL with no third-party driver on the
+     stack fits a platform problem, such as the VirtualBox-on-Hyper-V (NEM) stalls seen
+     throughout this lab, better than a driver bug. Naming the kernel function needs WinDbg with
+     Microsoft symbols (internet), not done. If it happens again, compare the bugcheck and stack.
