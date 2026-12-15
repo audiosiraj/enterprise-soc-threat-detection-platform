@@ -266,3 +266,19 @@ a managed corporate PC.
 - Wazuh: the vulnerability scanner logs "Vendor map can not be found in DB". Not related to the
   rules, and not investigated.
 - Results: [scenarios/brute-force/README.md](../scenarios/brute-force/README.md).
+
+## `soc-server` disk failure after host sleep (2026-12-15) ⚠️ open
+
+- **Cause:** the laptop slept overnight on battery (Modern Standby) with both VMs running. On
+  wake at 08:33 the guest logged CPU stalls of up to 13334 s, then `I/O error, dev sda` and
+  `EXT4-fs (sda2): Remounting filesystem read-only`. SSH logins then failed and the dashboard
+  showed "Could not select any API entry"; the API itself still answered on 55000.
+- **Done:** `win11-ep01` shut down cleanly over SSH. `soc-server` ignored ACPI shutdown (read-only
+  root), so it was powered off; offline snapshot `pre-fsck-2026-12-15` taken before any repair.
+- **Open:** every boot since then stalls in early boot (initramfs) with no disk activity and ~2%
+  CPU, at a point that moves between boots. 2 vCPU and paravirt provider `none` did not help
+  (settings restored to 4 vCPU, default). Suspected: the host's hypervisor did not resume
+  cleanly from sleep. Next step: restart the host laptop, then boot `soc-server` and check
+  `fsck`, `findmnt /` (rw) and the four Wazuh services.
+- **Rule from now on:** never leave VMs running on battery. Shut both down cleanly before
+  leaving the laptop.
