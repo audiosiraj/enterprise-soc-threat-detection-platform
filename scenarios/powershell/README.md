@@ -98,6 +98,16 @@ How the run went:
   before their log lines were written. B1 and B2 were run again, one at a time, through Guest
   Additions. Both runs gave the same alerts, so B1 and B2 each appear twice in Wazuh.
 
+### Screenshots
+
+- [scenario2-alerts.png](../../screenshots/scenario2-alerts.png): Threat Hunting → Events, filter
+  `rule.id:(100110 or 100111 or 100112 or 100113 or 100114 or 92057)`, 7 hits: 92057 at 21:19:48
+  and 21:20:14, 100110 at 21:20:14, 100111 at 21:20:42, 100113 at 21:20:46, 100112 at 21:21:11,
+  100114 at 21:21:40.
+- [scenario2-benign.png](../../screenshots/scenario2-benign.png): the built-in level-4 rules plus all
+  five custom rules, 21:33:00–21:36:30. 6 hits, all level 4 (92027, 91815, 91816 twice each) and no
+  custom alert for B1 or B2.
+
 ## Findings
 
 1. **T1b also fired built-in 92057 on `cmd.exe`.** `cmd.exe /c powershell.exe -EncodedCommand …`

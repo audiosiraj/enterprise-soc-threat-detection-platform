@@ -294,3 +294,15 @@ a managed corporate PC.
   did not stop Modern Standby on battery.
 - **Rule from now on:** never leave VMs running on battery. Shut both down cleanly before
   leaving the laptop.
+
+## VM stalls during Scenario 2 (2026-12-15), on AC power
+
+- Both VMs froze 6–11 minutes after boot with no host sleep: `soc-server` logged
+  `soft lockup - CPU#1 stuck for 340s` at 21:16; `win11-ep01` lost its Guest Additions heartbeat for
+  661 s. The Windows clock fell up to 5 minutes behind, so test events were matched by process ID.
+- At 22:54 a second stall (53 s, in the dashboard's Node process) made the dashboard show
+  "API timeout of 20000ms exceeded" and "Index pattern wazuh-alerts-* found: no". Nothing was
+  broken: indexer green, all `wazuh-alerts-*` indices present, API answering in 0.01 s. Refreshing
+  after a minute fixed it.
+- Cause: VirtualBox running on top of the Windows hypervisor (NEM mode). If it happens, wait about
+  a minute and refresh; don't restart services.

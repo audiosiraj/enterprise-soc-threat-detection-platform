@@ -14,7 +14,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 >   (EVTX-ATTACK-SAMPLES and OTRF Security-Datasets).
 > - **Lab track (in progress).** A VirtualBox lab on the host laptop: Wazuh 4.14.11 on Ubuntu,
 >   and a Windows 11 endpoint with Sysmon, PowerShell logging and the Wazuh agent. Scenario 1
->   (brute force) is validated on our own lab logs; Scenario 2 (PowerShell) is prepared.
+>   (brute force) and Scenario 2 (PowerShell) are validated on our own lab logs.
 > - **Wazuh and Sigma rules** stay marked "pending lab validation" until a live test passes.
 >
 > A capability is listed as done only after its tests pass. VM-dependent work is never marked
@@ -64,6 +64,7 @@ The lab found two faults that the offline tests had missed, both now fixed and c
   ever matching
 
 Full report, limitations and evidence hashes: [scenarios/brute-force/README.md](scenarios/brute-force/README.md).
+Incident reports from the Python engine: [investigation-reports/lab-scenario1/](investigation-reports/lab-scenario1/).
 
 **Scenario 2, suspicious PowerShell (2026-12-15):** encoded command, download cradle from the lab
 web server, hidden window with policy bypass, Base64 decoded and run. Every attack test raised
@@ -71,7 +72,8 @@ its planned Wazuh alert (100110–100114, or built-in 92057) and Python alert (P
 `Get-Process` and a plain download stayed free of custom alerts. Open finding: Sysmon logged no
 network events, so 100140 is still unvalidated.
 Report: [scenarios/powershell/README.md](scenarios/powershell/README.md).
-Incident reports from the Python engine: [investigation-reports/lab-scenario1/](investigation-reports/lab-scenario1/).
+Incident reports from the Python engine: [investigation-reports/lab-scenario2/](investigation-reports/lab-scenario2/).
+Screenshots: [attack alerts](screenshots/scenario2-alerts.png), [benign tests](screenshots/scenario2-benign.png).
 
 ## Planned capabilities
 
