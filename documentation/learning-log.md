@@ -365,3 +365,63 @@ Also changed: every rule now has a base confidence (how specific its signal is).
    and why is expiry judged on the day of the activity rather than today?
 3. Why does the engine never send private IPs, internal names or URLs to VirusTotal, even
    with --online? What does a single lookup reveal to the provider?
+
+---
+
+## Lab: Scenario 2, suspicious PowerShell live (2026-12-15)
+
+**Team-lead questions**
+
+1. T2 raised 100111 (command line) and 100113 (script block) for one action. Which would you
+   trust more if the attacker obfuscated the command, and why?
+2. Sysmon recorded no network connection for the download cradle. Which other sources could
+   still prove `win11-ep01` connected to 10.10.10.10:8000?
+3. B2 downloaded a file with `Invoke-WebRequest` and got only a level-4 alert. When would a
+   plain PowerShell download be worth escalating?
+
+**Your answers** (2026-12-15)
+
+1. The script block log (100113, event 4104), because PowerShell logs the script after decoding
+   it, so obfuscation and Base64 don't hide it. The command line only shows what was typed.
+2. Windows Filtering Platform event 5156 or firewall logs, the web server log on `soc-server`
+   showing a request from 10.10.10.20, a network capture, and the URL inside the 4104 script
+   block.
+3. Escalate if the download comes from an external or unknown source or a raw IP, if it's a
+   script or exe that then runs, if it's saved to temp or startup, if it's encoded, if the
+   parent process is unusual (Word, a browser), or if the user doesn't normally use PowerShell.
+
+**Corrections**
+
+1. **Right choice, two refinements.**
+   - 4104 doesn't undo obfuscation in one step. PowerShell logs each script block as it is
+     compiled. `-EncodedCommand` Base64 is decoded, because the decoded text is what runs. But
+     an obfuscated block (string joins, char arrays, `-f` formatting) is logged still obfuscated.
+     The clean code appears as a *separate* 4104 when the script builds it and runs it with
+     `Invoke-Expression`. So read every 4104 from that process, not just the first.
+   - 4104 can be lost: a downgrade to PowerShell 2.0 (no script block logging), logging switched
+     off by an admin-rights attacker, or a long script split over several 4104s
+     (`MessageNumber`/`MessageTotal`). The command line (4688 / Sysmon 1) is still recorded then,
+     and it gives what 4104 lacks: parent process, user, integrity level.
+   - "What was typed" should be "what the parent process passed": most command lines come from
+     programs, not keyboards. Interview answer: trust 4104 for *what ran*, process creation for
+     *who started it and from where*, and alert on both.
+2. **Good list. Two corrections.**
+   - 5156 only exists if "Filtering Platform Connection" auditing is on. Our lab script
+     (`13-3-endpoint-config.ps1`) doesn't enable it, and Windows Firewall doesn't log allowed
+     connections by default. So in this lab neither source would exist. Always check a log
+     source is turned on before relying on it.
+   - The URL in 4104 proves the code *tried* to connect, not that it succeeded. Stronger proof
+     here: the downloaded `s2-hello.ps1` ran, and PowerShell logs that content as its own 4104.
+     If the payload's code appears in a script block, the download worked.
+   - A network capture only helps if it was running at the time. Add proxy logs and DNS
+     queries (Sysmon 22) for real networks. A raw IP like 10.10.10.10 has no DNS query to find.
+3. **Strong answer.** Three additions:
+   - Download-and-run in memory (`IEX (New-Object Net.WebClient).DownloadString(...)`) is worse
+     than saving to disk: there's no file to scan. That is what T2 tested.
+   - Context matters: on a server or domain controller, as SYSTEM or a service account, outside
+     working hours, or followed by persistence (4698, Run keys), discovery or new outbound
+     connections.
+   - Also check the known-good side before escalating: a software deployment tool or a known
+     admin script. "The user doesn't normally use PowerShell" needs a baseline; the
+     false-positive analyser (Phase 8) builds one. Escalate on a combination of signals, not one
+     weak signal alone.
