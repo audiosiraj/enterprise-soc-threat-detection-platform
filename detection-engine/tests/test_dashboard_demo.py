@@ -37,7 +37,27 @@ def load_demo_module():
 
 
 def downloaded_labels() -> list[str]:
-    return [f"Public dataset: {item.local_path.name}" for item in MANIFEST if item.local_path.is_file()]
+    """The demo's dataset list: the default file first, then manifest order."""
+    names = [item.local_path.name for item in MANIFEST if item.local_path.is_file()]
+    names.sort(key=lambda name: name != data.DEMO_DEFAULT_FILE)
+    return [f"Public dataset: {name}" for name in names]
+
+
+def test_the_demo_default_is_a_manifest_file():
+    assert data.DEMO_DEFAULT_FILE in [item.local_path.name for item in MANIFEST]
+
+
+def test_the_demo_default_has_the_most_incidents_and_attack_mappings(monkeypatch):
+    if not all(item.local_path.is_file() for item in MANIFEST):
+        pytest.skip("not every public dataset file is downloaded")
+    monkeypatch.setenv(data.DEMO_VARIABLE, "1")
+    counts = {}
+    for dataset in data.available_datasets():
+        reports = data.analyse(dataset).reports
+        counts[dataset.files[0].name] = (len(reports), len(data.technique_rows(reports)))
+
+    assert next(iter(counts)) == data.DEMO_DEFAULT_FILE  # listed first, so the page opens on it
+    assert counts[data.DEMO_DEFAULT_FILE] == max(counts.values())
 
 
 def run_app() -> AppTest:

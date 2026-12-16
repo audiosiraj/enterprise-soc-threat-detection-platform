@@ -28,6 +28,9 @@ ENGINE_DIR = Path(__file__).resolve().parents[2]  # the detection-engine folder
 FIXTURES_DIR = ENGINE_DIR / "tests" / "fixtures"  # the synthetic samples
 FILES_VARIABLE = "SOC_DASHBOARD_FILES"  # log files given to python -m soc_engine.dashboard
 DEMO_VARIABLE = "SOC_DASHBOARD_DEMO"  # set to 1 by streamlit_demo.py, the hosted demo's entry file
+# The hosted demo opens on this public dataset: it gives the most incidents and ATT&CK mappings,
+# so visitors see detections first (tests/test_dashboard_demo.py recounts this).
+DEMO_DEFAULT_FILE = "schtask_create.zip"
 LIVE_VARIABLE = "SOC_DASHBOARD_LIVE"  # the live feed's state file, set by python -m soc_engine.dashboard --live
 # Where python -m soc_engine.live writes its state by default. Git ignores the folder: lab log data.
 LIVE_STATE_PATH = ENGINE_DIR / "live-state" / "state.json"
@@ -115,7 +118,8 @@ def available_datasets(extra_files: Sequence[Path] | None = None) -> list[Datase
         if item.local_path.is_file():  # only what python -m soc_engine.datasets has downloaded
             datasets.append(Dataset(f"Public dataset: {item.local_path.name}", (item.local_path,)))
     if demo:
-        return datasets
+        # sorted() keeps the manifest order otherwise; False sorts before True, so the default is first
+        return sorted(datasets, key=lambda dataset: dataset.files[0].name != DEMO_DEFAULT_FILE)
     files = tuple(extra_files) if extra_files is not None else command_line_files()
     if files:
         datasets.append(Dataset("Your files: " + ", ".join(path.name for path in files), files))

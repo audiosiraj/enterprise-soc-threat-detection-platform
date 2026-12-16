@@ -26,6 +26,9 @@ An enterprise-style mini Security Operations Centre. It combines:
 > done before it has run in the lab. See the [project plan](documentation/project-plan.md) and
 > the [as-built architecture](architecture/README.md).
 
+**Live demo:** <https://soc-detection-demo.streamlit.app/>: the read-only dashboard on public
+attack datasets only (no lab or private logs). It may take a minute to wake up.
+
 ## Progress
 
 | Phases | Track | What | Status |
