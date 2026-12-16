@@ -496,3 +496,34 @@ Approved by the user with conditions (official installer, checksum and signature
 - Run log, the one-off settings file and SHA-256 sums: `C:\SOC-Lab\evidence\ai-run-2026-12-16\`.
 - To remove it: Settings → Apps → Ollama → Uninstall, then delete `%USERPROFILE%\.ollama` and the
   `OLLAMA_HOST` user variable.
+
+## Where we stopped (2026-12-16, end of day)
+
+- **VMs:** both still powered off since ~05:05 UTC, with offline snapshots
+  `live-feed-2026-12-16` current on both. Nothing on the VMs changed after that. C: had 76.1 GB
+  free.
+- **Host:** the Ollama server is stopped (no auto-start, port 11434 closed). Streamlit is not
+  running.
+- **Done since the last note** (1164 tests pass):
+  - item 6, the local AI run on four lab incidents (`041fff6`)
+  - item 7, the lab detection comparison (`b4a6b02`)
+  - item 8, the final README, as-built diagrams, demo video plan and Streamlit Cloud notes
+    (`79adc0a`)
+  - item 9, the interview prep guide (`6c6bfa0`)
+- **Not done:**
+  - Scenario 6 (multi-stage). It was stopped twice by an automated safety check and not retried.
+  - The Streamlit Cloud deployment. It needs the user's account and a decision on who may view
+    the app. Open risk: `server.address = "localhost"` in the demo's config.
+  - The mock interview (the last step of Phase 23).
+- **Screenshots still wanted.** Boot `soc-server` only; the alerts are in its current snapshot.
+  Times are UTC, which is UK time in December.
+
+  | File | Wazuh Threat Hunting → Events: time range | Filter |
+  |---|---|---|
+  | `screenshots/scenario3-alerts.png` | 16 Dec 2026 02:04–02:13 | `rule.id:(100120 or 100121 or 100122 or 100123 or 100124 or 100127 or 100128 or 100129 or 100130)` |
+  | `screenshots/scenario5-alerts.png` | 16 Dec 2026 02:16–02:28 | `rule.id:(100150 or 100151 or 100152)` |
+  | `screenshots/scenario4-alerts.png` | 16 Dec 2026 02:37–03:10 | `rule.id:(100141 or 100142 or 100145)` |
+  | `screenshots/live-feed-wazuh.png` | 16 Dec 2026 04:51–04:56 | `data.win.eventdata.targetUserName:livefeedtest` |
+  | `screenshots/live-feed-dashboard.png` | Streamlit: `python -m soc_engine.dashboard --live=C:\SOC-Lab\evidence\live-feed-2026-12-16\live-state-final.json`, incident INC-20261216-f767f79f | — |
+
+To resume, send: "Resume from the 'where we stopped' note in installation/lab-setup.md".
