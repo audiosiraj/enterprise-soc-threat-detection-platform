@@ -354,3 +354,30 @@ a managed corporate PC.
      stack fits a platform problem, such as the VirtualBox-on-Hyper-V (NEM) stalls seen
      throughout this lab, better than a driver bug. Naming the kernel function needs WinDbg with
      Microsoft symbols (internet), not done. If it happens again, compare the bugcheck and stack.
+
+## Where we stopped (2026-12-16, ~01:15 UTC)
+
+- **Phase 13 items 1–4 are done** (rule file `5b8e3a4b…` on the manager, 100140 validated,
+  Phase 15 events confirmed, bugcheck analysed).
+- **Not done: `win11-ep01` time zone.** It is still **Pacific Standard Time**; it should be
+  **UTC** to match Wazuh. The fix script never ran: after boot the endpoint stalled (SSH timed out
+  during the banner exchange, ACPI power button ignored for 5+ minutes, VM at 100% of one core),
+  and the copy step had no time limit. Times inside events are already UTC (`SystemTime`,
+  Sysmon `UtcTime`); only Event Viewer and `Get-WinEvent` display is affected.
+- **Not done: delete the leftover test scripts in `C:\SOC-Stage`** (all `*.ps1` there are copies
+  of repo files or temporary test scripts).
+- To do next session, `[WINDOWS VM POWERSHELL (ADMIN)]` on `win11-ep01` (over SSH as labadmin):
+  ```powershell
+  Set-TimeZone -Id "UTC"
+  Get-ChildItem C:\SOC-Stage -File -Filter *.ps1 | Remove-Item -Force
+  ```
+  Then make one PowerShell connection to 10.10.10.10:1514 and check that the event's displayed
+  time, Sysmon `UtcTime` and the Wazuh 100140 alert time agree (within the endpoint's clock
+  drift).
+- **Shutdown lessons.** When SSH is dead but Guest Additions answer, shut Windows down with
+  `VBoxManage guestcontrol win11-ep01 run --exe C:\Windows\System32\shutdown.exe -- /s /t 0`
+  (plus `--username`/`--passwordfile`), run **from PowerShell**: Git Bash rewrites `/s` into a
+  path, and `shutdown.exe` then only prints its help. Give every `scp`/`ssh` call a timeout.
+- Snapshots: `end-2026-12-16` on both VMs (offline, after clean shutdowns). C: 32.5 GB free.
+- **To resume, send:** "Resume Phase 13 from the 'where we stopped' note in
+  installation/lab-setup.md".
