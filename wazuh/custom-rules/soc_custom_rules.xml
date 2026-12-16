@@ -193,11 +193,15 @@
        ">", because how the agent escapes TaskContent is unconfirmed until the lab.
        ((?!/(Command|Arguments))[\s\S]) is "any character, but stop at the closing tag":
        arguments may contain ">" themselves (cmd /c tasklist > file). -->
+</group>
+
+<group name="soc_project,lab_validated,">
+
   <rule id="100120" level="10">
     <if_sid>60228</if_sid>
     <field name="win.eventdata.taskContent" type="pcre2">(?i)(Command|Arguments)(>|.gt;)((?!/(Command|Arguments))[\s\S])*?\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b</field>
     <description>Scheduled task $(win.eventdata.taskName) runs a shell or script interpreter</description>
-    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-001 | Lab-validated 2026-12-16: fired live on P1 (task action powershell.exe). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1053.005</id>
     </mitre>
@@ -208,7 +212,7 @@
     <if_sid>60228</if_sid>
     <field name="win.eventdata.taskContent" type="pcre2">(?i)(Command|Arguments)(>|.gt;)((?!/(Command|Arguments))[\s\S])*?(\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%)</field>
     <description>Scheduled task $(win.eventdata.taskName) runs from a user-writable folder</description>
-    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-001 | Lab-validated 2026-12-16: fired live on P2 (task action in C:\Users\Public). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1053.005</id>
     </mitre>
@@ -219,7 +223,7 @@
     <if_sid>60228</if_sid>
     <field name="win.eventdata.taskContent" type="pcre2">(?i)Hidden(>|.gt;)\s*true</field>
     <description>Hidden scheduled task created: $(win.eventdata.taskName)</description>
-    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-001 | Lab-validated 2026-12-16: fired live on P3 (hidden task). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1053.005</id>
     </mitre>
@@ -228,11 +232,12 @@
 
   <!-- Raises the three task rules above when the task runs as SYSTEM. The pattern starts at
        Principal so that a trigger's UserId is not mistaken for the run-as account. -->
+
   <rule id="100123" level="12">
     <if_sid>100120, 100121, 100122</if_sid>
     <field name="win.eventdata.taskContent" type="pcre2">(?i)Principal\b[^>]*(>|.gt;)[\s\S]{0,400}?UserId(>|.gt;)\s*(S-1-5-18|(NT AUTHORITY\\+)?SYSTEM)\b</field>
     <description>Suspicious scheduled task $(win.eventdata.taskName) runs as SYSTEM</description>
-    <info type="text">PY-PERS-001 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-001 | Lab-validated 2026-12-16: fired live on P4 (task running cmd.exe as SYSTEM, level 12). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1053.005</id>
     </mitre>
@@ -240,16 +245,21 @@
   </rule>
 
   <!-- 61615 = built-in "Sysmon - Event 13: RegistryEvent" (value set). -->
+
   <rule id="100124" level="10">
     <if_sid>61615, 92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Software\\+(WOW6432Node\\+)?Microsoft\\+Windows\\+CurrentVersion\\+(Run|RunOnce|RunOnceEx|Policies\\+Explorer\\+Run)\\+</field>
     <description>Registry Run key value set by $(win.eventdata.image): $(win.eventdata.targetObject)</description>
-    <info type="text">PY-PERS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-002 | Lab-validated 2026-12-16: fired live on P5 (Run value pointing at a Program Files program; any Run key write alerts by design). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1547.001</id>
     </mitre>
     <group>scenario_3,</group>
   </rule>
+
+</group>
+
+<group name="soc_project,pending_lab_validation,">
 
   <rule id="100125" level="10">
     <if_sid>61615, 92300</if_sid>
@@ -277,11 +287,15 @@
 
   <!-- Raises the three autostart rules when the value starts an interpreter, a script or a
        program in a user-writable folder (the Python rule's "high" case). -->
+</group>
+
+<group name="soc_project,lab_validated,">
+
   <rule id="100127" level="12">
     <if_sid>100124, 100125, 100126</if_sid>
     <field name="win.eventdata.details" type="pcre2">(?i)\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%|\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%|\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b</field>
     <description>Autostart registry value starts a script, an interpreter or a program in a user-writable folder: $(win.eventdata.details)</description>
-    <info type="text">PY-PERS-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-002 | Lab-validated 2026-12-16: fired live on P6 (Run value starting hidden PowerShell, level 12). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1547.001</id>
     </mitre>
@@ -289,12 +303,13 @@
   </rule>
 
   <!-- 61613 = built-in "Sysmon - Event 11: FileCreate". -->
+
   <rule id="100128" level="10">
     <if_sid>61613, 92216</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+Start Menu\\+Programs\\+Startup\\+</field>
     <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)\\+desktop\.ini$</field>
     <description>File created in a Startup folder by $(win.eventdata.image): $(win.eventdata.targetFilename)</description>
-    <info type="text">PY-PERS-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-003 | Lab-validated 2026-12-16: fired live on P7 (text file in the Startup folder). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1547.001</id>
     </mitre>
@@ -305,7 +320,7 @@
     <if_sid>100128</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.(bat|cmd|com|exe|hta|js|jse|pif|ps1|scr|vbe|vbs|wsf)$</field>
     <description>Script or program dropped in a Startup folder: $(win.eventdata.targetFilename)</description>
-    <info type="text">PY-PERS-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-003 | Lab-validated 2026-12-16: fired live on P8 (batch file in the Startup folder, level 12). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1547.001</id>
     </mitre>
@@ -313,16 +328,21 @@
   </rule>
 
   <!-- 61138 = built-in "New Windows Service Created" (System 7045). -->
+
   <rule id="100130" level="12">
     <if_sid>61138</if_sid>
     <field name="win.eventdata.imagePath" type="pcre2">(?i)\b(powershell|pwsh|powershell_ise|cmd|wscript|cscript|mshta|rundll32|regsvr32)(\.exe)?\b|%comspec%|\\+(appdata|temp|tmp|users\\+public|programdata|downloads)\\+|%(temp|tmp|appdata|localappdata|public|programdata)%|\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)\b</field>
     <description>Service $(win.eventdata.serviceName) installed with a suspicious command: $(win.eventdata.imagePath)</description>
-    <info type="text">PY-PERS-004 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-PERS-004 | Lab-validated 2026-12-16: fired live on P9 (System 7045, service command cmd.exe /c echo). Evidence: scenarios/persistence/README.md</info>
     <mitre>
       <id>T1543.003</id>
     </mitre>
     <group>scenario_3,</group>
   </rule>
+
+</group>
+
+<group name="soc_project,pending_lab_validation,">
 
   <!-- 60103 = built-in "Windows audit success event"; Wazuh 4.14.11 has no rule for 4697. -->
   <rule id="100131" level="12">

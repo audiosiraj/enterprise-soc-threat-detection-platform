@@ -27,7 +27,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 0 | — | Planning & repository | ✅ Done |
 | 1 | Software | Log parser & normaliser ([notes](detection-engine/README.md)) | ✅ Done (78 tests pass) |
 | 2 | Software | Detection rules for the six scenarios ([register](test-results/detection-register.md)) | ✅ Done (15 rules, 203 tests pass; lab validation pending) |
-| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 8 Wazuh rules lab-validated (Scenarios 1 and 2); the rest **pending lab validation** |
+| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 18 Wazuh rules lab-validated (Scenarios 1–3 and 100140); the rest **pending lab validation** |
 | 4 | Software | Correlation engine: alerts to incidents with stages and timelines ([notes](detection-engine/README.md)) | ✅ Done (scenario 6: 7 alerts -> 2 incidents) |
 | 5 | Software | Severity & confidence: explainable scores and P1–P4 priority ([notes](detection-engine/README.md)) | ✅ Done (scenario 6 = P1) |
 | 6 | Software | MITRE ATT&CK mapper: evidence per mapping, Navigator layers ([notes](detection-engine/README.md)) | ✅ Done (ATT&CK v20.1) |
@@ -70,10 +70,18 @@ Incident reports from the Python engine: [investigation-reports/lab-scenario1/](
 web server, hidden window with policy bypass, Base64 decoded and run. Every attack test raised
 its planned Wazuh alert (100110–100114, or built-in 92057) and Python alert (PY-PS-001/002);
 `Get-Process` and a plain download stayed free of custom alerts. Open finding: Sysmon logged no
-network events, so 100140 is still unvalidated.
+network events for HTTP downloads; 100140 was validated later on raw socket connections.
 Report: [scenarios/powershell/README.md](scenarios/powershell/README.md).
 Incident reports from the Python engine: [investigation-reports/lab-scenario2/](investigation-reports/lab-scenario2/).
 Screenshots: [attack alerts](screenshots/scenario2-alerts.png), [benign tests](screenshots/scenario2-benign.png).
+
+**Scenario 3, persistence (2026-12-16):** scheduled tasks (PowerShell action, user-writable
+folder, hidden, SYSTEM), Run key values, Startup-folder files and a service, each created and
+removed after 10 seconds. All nine attack tests raised their planned Wazuh rule (100120–100124,
+100127–100130) and Python alert (PY-PERS-001 to 004) at the planned severity; tasks and services
+running Defender's own tool stayed free of custom alerts.
+Report: [scenarios/persistence/README.md](scenarios/persistence/README.md).
+Incident reports: [investigation-reports/lab-scenario3/](investigation-reports/lab-scenario3/).
 
 ## Planned capabilities
 
