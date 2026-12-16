@@ -259,7 +259,8 @@ def test_tag_readers_find_every_wazuh_and_sigma_mapping():
 
     # Scenarios 1 and 2, live lab events 2026-12-14 and 2026-12-15
     validated = {"100100", "100101", "100102", "100110", "100111", "100112", "100113", "100114", "100140",
-                 "100120", "100121", "100122", "100123", "100124", "100127", "100128", "100129", "100130"}
+                 "100120", "100121", "100122", "100123", "100124", "100127", "100128", "100129", "100130",
+                 "100150", "100151", "100152"}
     assert len(wazuh) == 27
     assert all(item.pending_lab_validation == (rule not in validated) for rule, item in wazuh.items())
     assert wazuh["100102"].techniques == ("T1110.001", "T1078")

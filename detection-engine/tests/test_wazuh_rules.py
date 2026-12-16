@@ -57,7 +57,8 @@ def test_rule_ids_are_unique_and_in_the_project_block():
 
 
 LAB_VALIDATED_IDS = {100100, 100101, 100102, 100110, 100111, 100112, 100113, 100114, 100140,
-                     100120, 100121, 100122, 100123, 100124, 100127, 100128, 100129, 100130}  # Scenarios 1-3 and 100140 (live, 2026-12-14/16)
+                     100120, 100121, 100122, 100123, 100124, 100127, 100128, 100129, 100130,
+                     100150, 100151, 100152}  # Scenarios 1-3, 5 and 100140 (live, 2026-12-14/16)
 
 
 def test_every_rule_has_a_lab_status_and_names_its_python_rule():

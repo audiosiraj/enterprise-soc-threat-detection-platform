@@ -27,7 +27,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 0 | — | Planning & repository | ✅ Done |
 | 1 | Software | Log parser & normaliser ([notes](detection-engine/README.md)) | ✅ Done (78 tests pass) |
 | 2 | Software | Detection rules for the six scenarios ([register](test-results/detection-register.md)) | ✅ Done (15 rules, 203 tests pass; lab validation pending) |
-| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 18 Wazuh rules lab-validated (Scenarios 1–3 and 100140); the rest **pending lab validation** |
+| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 21 Wazuh rules lab-validated (Scenarios 1–3, 5 and 100140); the rest **pending lab validation** |
 | 4 | Software | Correlation engine: alerts to incidents with stages and timelines ([notes](detection-engine/README.md)) | ✅ Done (scenario 6: 7 alerts -> 2 incidents) |
 | 5 | Software | Severity & confidence: explainable scores and P1–P4 priority ([notes](detection-engine/README.md)) | ✅ Done (scenario 6 = P1) |
 | 6 | Software | MITRE ATT&CK mapper: evidence per mapping, Navigator layers ([notes](detection-engine/README.md)) | ✅ Done (ATT&CK v20.1) |
@@ -82,6 +82,14 @@ removed after 10 seconds. All nine attack tests raised their planned Wazuh rule 
 running Defender's own tool stayed free of custom alerts.
 Report: [scenarios/persistence/README.md](scenarios/persistence/README.md).
 Incident reports: [investigation-reports/lab-scenario3/](investigation-reports/lab-scenario3/).
+
+**Scenario 5, accounts and privilege (2026-12-16):** new local accounts added to Administrators
+(same and separate logon sessions), Guest added to Administrators, and a benign Users-group add.
+Wazuh 100150–100152 and Python PY-ACCT-001/002 fired as planned; the benign test stayed quiet.
+The run found that 100150 also fired on group **removals** (built-in parents cover 4733/4729);
+fixed with an eventID check and re-tested live. Report:
+[scenarios/account-monitoring/README.md](scenarios/account-monitoring/README.md). Incident report:
+[investigation-reports/lab-scenario5/](investigation-reports/lab-scenario5/).
 
 ## Planned capabilities
 

@@ -1,0 +1,44 @@
+{
+  "about": "Scenario 5 safe account tests. s5-run-tests.ps1 runs one test per call on win11-ep01; each call is a separate SSH logon session. Test accounts get random passwords that are never shown, are never used to log on, and are deleted by test Z. tests/test_scenario5_plan.py checks the expected rules offline.",
+  "marker": "SOC-LAB-S5",
+  "tests": [
+    {
+      "id": "A1", "title": "New account added to Administrators in the same session", "kind": "attack-sim",
+      "steps": [["create", "s5a1"], ["add", "s5a1", "Administrators"]],
+      "python": {"PY-ACCT-001": "high", "PY-ACCT-002": "high"},
+      "wazuh_model": 100150, "wazuh_live": 100152,
+      "note": "100152 needs the earlier 4720 from the same logon session; the offline model cannot evaluate that, so it stops at 100150."
+    },
+    {
+      "id": "A2", "title": "Guest added to Administrators, removed after 10 s", "kind": "attack-sim",
+      "steps": [["add", "Guest", "Administrators"], ["hold"], ["remove", "Guest", "Administrators"]],
+      "python": {"PY-ACCT-001": "critical"},
+      "wazuh_model": 100151, "wazuh_live": 100151
+    },
+    {
+      "id": "A4a", "title": "Account created (no group change)", "kind": "setup",
+      "steps": [["create", "s5a4"]],
+      "python": {}, "wazuh_model": null, "wazuh_live": null
+    },
+    {
+      "id": "A4b", "title": "Existing account added to Administrators from a new session", "kind": "attack-sim",
+      "steps": [["add", "s5a4", "Administrators"]],
+      "python": {"PY-ACCT-001": "high"},
+      "wazuh_model": 100150, "wazuh_live": 100150,
+      "note": "Different logon session from A4a, so 100152 must not fire. With A4a's 4720 in the same logs, PY-ACCT-002 does fire (60-minute window, any session)."
+    },
+    {
+      "id": "B1", "title": "New account added to Users (onboarding a normal user)", "kind": "benign",
+      "steps": [["create", "s5b1"], ["add", "s5b1", "Users"]],
+      "python": {}, "wazuh_model": null, "wazuh_live": null
+    },
+    {
+      "id": "Z", "title": "Account lifecycle and cleanup", "kind": "cleanup",
+      "steps": [["reset", "s5a1"], ["disable", "s5a1"], ["enable", "s5a1"], ["describe", "s5a1"],
+                ["remove", "s5a1", "Administrators"], ["remove", "s5a4", "Administrators"],
+                ["delete", "s5a1"], ["delete", "s5a4"], ["delete", "s5b1"]],
+      "events": ["4724", "4725", "4722", "4738", "4733", "4726"],
+      "python": {}, "wazuh_model": null, "wazuh_live": null
+    }
+  ]
+}
