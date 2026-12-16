@@ -83,3 +83,6 @@ incident-response/audit/
 
 # Streamlit secrets (Phase 12): the dashboard needs none; never commit one
 .streamlit/secrets.toml
+
+# Live feed state (Item 5): the latest Wazuh alerts and incidents from the lab
+detection-engine/live-state/

@@ -263,3 +263,39 @@ without a compiler.
   - To deploy on Streamlit Community Cloud: main file `detection-engine/streamlit_demo.py`,
     Python 3.12. The repo is private; decide who may view the app before deploying. Not yet
     checked: how the host treats the localhost setting in `.streamlit/config.toml`.
+
+## Item 5: live feed (`soc_engine.live`)
+
+Reads Wazuh alerts every few seconds, runs every engine phase on the Windows events inside them
+and writes a state file that the dashboard reloads every 5 s.
+
+- Run it (three terminals on the host laptop, from `detection-engine`; lab VMs running):
+  1. Tunnel to the indexer, which listens on `soc-server`'s localhost only:
+     `ssh -i C:\SOC-Lab\secrets\lab_ed25519 -N -L 127.0.0.1:19200:127.0.0.1:9200 socadmin@10.10.10.10`
+  2. The feed: `..\.venv\Scripts\python.exe -m soc_engine.live --indexer https://127.0.0.1:19200
+     --credentials C:\SOC-Lab\secrets\soc-feed-indexer.txt --ca C:\SOC-Lab\secrets\wazuh-root-ca.pem`
+     (add `--since 2026-12-16T02:00:00Z` to start from a given time; default: 24 h back).
+  3. The dashboard: `..\.venv\Scripts\python.exe -m soc_engine.dashboard --live`, then choose
+     "Live lab feed". It shows a seventh tab with Wazuh's own latest alerts for comparison.
+  - Offline replay of an alert export: `python -m soc_engine.live --file wazuh-alerts.jsonl`.
+- `wazuh.py` turns a Wazuh alert back into the parser's raw event: Wazuh lower-cases the first
+  letter of every field name and escapes values a second time (backslashes, quotes).
+- `sources.py`: `IndexerSource` polls `wazuh-alerts-*` oldest first, re-reads a 2-minute overlap
+  for late-indexed alerts and drops repeats by alert ID; `FileSource` reads a file like `tail -f`.
+- `feed.py`: keeps 24 h of events (counted back from the newest), re-runs the engine only when
+  something changed, keeps the last good results when a poll fails, and swaps the state file in
+  atomically (`live-state/state.json`, git-ignored: it holds lab log data).
+- **Security.** Read-only indexer account `soc-feed` (role `soc_feed_read`: read on
+  `wazuh-alerts-*` only; writing, listing indices and other indices all gave HTTP 403 when
+  tested). TLS is checked against the lab's own root CA and the host name. The only relaxation is
+  Python 3.13's strict X.509 flag, because Wazuh's generated CA has no keyUsage extension. The
+  password stays in `C:\SOC-Lab\secrets`; the dashboard still opens no connections.
+- **Checked on lab data (2026-12-16).** Replaying the Scenario 4 and 5 Wazuh exports gives exactly
+  the same Python alerts (rule IDs and evidence counts) as the EVTX exports of the same runs.
+  Live: 7 failed logons for a non-existent account became a P3 incident (PY-AUTH-001) about 15 s
+  after Wazuh's own rule 100100 fired.
+- **Limitations.**
+  - The feed sees only events that Wazuh raised an alert for (level 3 and above).
+  - An incident's ID is a hash of its alerts, so it changes when a new alert joins.
+  - Read over several hours, all lab tests run by `labadmin` on one host join into one incident
+    (the account-on-host key links alerts up to 2 h apart).

@@ -10,7 +10,7 @@ import os
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from soc_engine.datasets import MANIFEST
@@ -24,9 +24,15 @@ from soc_engine.rules.helpers import is_event, join_account
 from soc_engine.severity import DEFAULT_ENVIRONMENT_PATH, Environment, load_environment
 from soc_engine.threatintel import load_feeds
 
-FIXTURES_DIR = Path(__file__).resolve().parents[2] / "tests" / "fixtures"  # the synthetic samples
+ENGINE_DIR = Path(__file__).resolve().parents[2]  # the detection-engine folder
+FIXTURES_DIR = ENGINE_DIR / "tests" / "fixtures"  # the synthetic samples
 FILES_VARIABLE = "SOC_DASHBOARD_FILES"  # log files given to python -m soc_engine.dashboard
 DEMO_VARIABLE = "SOC_DASHBOARD_DEMO"  # set to 1 by streamlit_demo.py, the hosted demo's entry file
+LIVE_VARIABLE = "SOC_DASHBOARD_LIVE"  # the live feed's state file, set by python -m soc_engine.dashboard --live
+# Where python -m soc_engine.live writes its state by default. Git ignores the folder: lab log data.
+LIVE_STATE_PATH = ENGINE_DIR / "live-state" / "state.json"
+LIVE_REFRESH_SECONDS = 5  # the live page reloads the state file this often
+LIVE_STALE_SECONDS = 30  # a state file older than this: the feed has probably stopped
 ALERT_SEVERITIES = ("critical", "high", "medium", "low")  # most severe first, as the chart shows them
 PRIORITIES = ("P1", "P2", "P3", "P4")
 TOP_ACCOUNTS = 10  # the failed-logon chart shows this many accounts; the rest become one "Other" bar
@@ -40,8 +46,9 @@ class Dataset:
     """Logs from ONE environment that the dashboard can show."""
 
     label: str
-    files: tuple[Path, ...]
+    files: tuple[Path, ...] = ()
     baseline: tuple[Path, ...] = ()  # known-good logs for the false-positive baseline (Phase 8)
+    live: Path | None = None  # the live feed's state file: results come from it, not from files
 
 
 @dataclass(frozen=True)
@@ -52,6 +59,20 @@ class Results:
     events_by_source: tuple[dict, ...]
     failed_logons: tuple[dict, ...]
     reports: tuple[dict, ...]
+
+
+EMPTY_RESULTS = Results(0, (), (), ())
+
+
+@dataclass(frozen=True)
+class LiveView:
+    """The live feed's latest state, as the live page shows it."""
+
+    results: Results
+    status: tuple[dict, ...]  # rows of the feed status table
+    wazuh_alerts: tuple[dict, ...]  # the newest Wazuh alerts the feed read, newest first
+    error: str | None  # why the last poll failed; None when it worked
+    stale: bool  # True when the feed has not written for LIVE_STALE_SECONDS
 
 
 SAMPLES = (
@@ -73,13 +94,23 @@ def demo_mode() -> bool:
     return os.environ.get(DEMO_VARIABLE, "") == "1"
 
 
+def live_state_path() -> Path | None:
+    """The live feed's state file, when the dashboard was started with --live."""
+    value = os.environ.get(LIVE_VARIABLE, "")
+    return Path(value) if value else None
+
+
 def available_datasets(extra_files: Sequence[Path] | None = None) -> list[Dataset]:
     """The synthetic samples, every downloaded public dataset file, and files from the command line.
 
-    In demo mode only the public dataset files: no samples, and no files from anywhere else.
+    In demo mode only the public dataset files: no samples, no live feed and no other files.
     """
     demo = demo_mode()
     datasets = [] if demo else list(SAMPLES)
+    live = None if demo else live_state_path()
+    if live is not None:  # first: started with --live, this is what the analyst came for
+        datasets.insert(0, Dataset(f"Live lab feed: Wazuh alerts, refreshed every {LIVE_REFRESH_SECONDS} s",
+                                   live=live))
     for item in MANIFEST:
         if item.local_path.is_file():  # only what python -m soc_engine.datasets has downloaded
             datasets.append(Dataset(f"Public dataset: {item.local_path.name}", (item.local_path,)))
@@ -93,18 +124,61 @@ def available_datasets(extra_files: Sequence[Path] | None = None) -> list[Datase
 
 def analyse(dataset: Dataset, generated_at: datetime | None = None) -> Results:
     """Run every engine phase over the dataset's logs."""
-    environment = load_environment(DEFAULT_ENVIRONMENT_PATH) if DEFAULT_ENVIRONMENT_PATH.is_file() else Environment()
     events = [event for path in dataset.files for event in parse_file(path)]
     baseline = None
     if dataset.baseline:
         known_good = [event for path in dataset.baseline for event in parse_file(path)]
         baseline = build_baseline(known_good, [path.name for path in dataset.baseline])
     sources = [path.name for path in dataset.files]  # names only: a full path can contain a user name
+    return analyse_events(events, sources, baseline, generated_at)
+
+
+def analyse_events(events: Sequence[NormalisedEvent], sources: Sequence[str], baseline=None,
+                   generated_at: datetime | None = None) -> Results:
+    """Every engine phase over events of ONE environment. The live feed calls this on each change."""
+    environment = load_environment(DEFAULT_ENVIRONMENT_PATH) if DEFAULT_ENVIRONMENT_PATH.is_file() else Environment()
     reports = []
     for investigation in investigate(events, environment, load_allowlist(), baseline, load_feeds()):
         report = build_report(investigation, environment, sources, generated_at=generated_at)
         reports.append(json.loads(json.dumps(report)))  # a JSON round trip leaves plain dicts, lists and strings
     return Results(len(events), tuple(events_by_source(events)), tuple(failed_logons(events)), tuple(reports))
+
+
+# ---------------------------------------------------------------- live feed
+
+
+def load_live(path: Path, now: datetime | None = None) -> LiveView | None:
+    """The live feed's latest state, or None while there is none to show.
+
+    None also when the file is being replaced at this very moment or is damaged: the page simply
+    tries again at its next refresh. The feed writes the file; this function only reads it.
+    """
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+        results = Results(
+            int(state["results"]["event_count"]),
+            tuple(state["results"]["events_by_source"]),
+            tuple(state["results"]["failed_logons"]),
+            tuple(state["results"]["reports"]),
+        )
+        written = datetime.fromisoformat(state["written_at"].replace("Z", "+00:00"))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    now = now or datetime.now(timezone.utc)
+    age = max(int((now - written).total_seconds()), 0)
+    status = (
+        {"what": "Source", "value": str(state.get("source", ""))},
+        {"what": "Last written (UTC)", "value": f"{written:%Y-%m-%d %H:%M:%S} ({age} s ago)"},
+        {"what": "Last successful poll (UTC)", "value": str(state.get("last_success") or "none yet")},
+        {"what": "Polls", "value": str(state.get("polls", 0))},
+        {"what": "Wazuh alerts read", "value": str(state.get("alerts_read", 0))},
+        {"what": "Alerts without a Windows event", "value": str(state.get("alerts_without_windows_event", 0))},
+        {"what": "Windows events in the window", "value": str(state.get("events_in_window", 0))},
+        {"what": "Window (hours, back from the newest event)", "value": str(state.get("window_hours", ""))},
+    )
+    error = state.get("error")
+    return LiveView(results, status, tuple(state.get("wazuh_alerts") or ()),
+                    str(error) if error else None, age > LIVE_STALE_SECONDS)
 
 
 # ---------------------------------------------------------------- overview

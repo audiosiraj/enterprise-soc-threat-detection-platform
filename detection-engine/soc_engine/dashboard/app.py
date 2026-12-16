@@ -61,6 +61,99 @@ def show_table(rows: list[dict], empty_note: str) -> None:
         st.text(empty_note)
 
 
+def show_results(results: data.Results, wazuh_alerts: tuple[dict, ...] | None = None) -> None:
+    """The tabs with the engine's results; with wazuh_alerts (live feed) also a Wazuh alerts tab."""
+    reports = list(results.reports)
+    if wazuh_alerts is None:
+        tabs = st.tabs(["Overview", "Authentication", "Processes", "Network", "Incidents", "ATT&CK"])
+    else:  # live feed: one more tab with Wazuh's own alerts, for comparison
+        tabs = st.tabs(["Overview", "Authentication", "Processes", "Network", "Incidents", "ATT&CK", "Wazuh alerts"])
+        with tabs[6]:
+            st.subheader("Latest Wazuh alerts")
+            st.caption("The newest Wazuh alerts the feed read, newest first: Wazuh's own detections, next to the "
+                       "engine's alerts and incidents in the other tabs. Descriptions are plain text from Wazuh.")
+            show_table(list(wazuh_alerts), "No Wazuh alerts read yet.")
+    overview_tab, auth_tab, process_tab, network_tab, incident_tab, attack_tab = tabs[:6]
+
+    with overview_tab:
+        counts = data.overview(results)
+        tiles = st.columns(4)
+        tiles[0].metric("Events", f"{counts['events']:,}", border=True)  # :, adds thousands separators
+        tiles[1].metric("Alerts", f"{counts['alerts']:,}", border=True)
+        tiles[2].metric("Incidents", f"{counts['incidents']:,}", border=True)
+        tiles[3].metric("P1 and P2 incidents", f"{counts['urgent']:,}", border=True)
+
+        left, middle, right = st.columns(3)
+        with left:
+            st.subheader("Events by log source")
+            if results.events_by_source:
+                chart_with_table(list(results.events_by_source), "log source", "events")
+            else:
+                st.text("No events.")
+        with middle:
+            st.subheader("Alerts by severity")
+            chart_with_table(data.alerts_by_severity(reports), "severity", "alerts")
+        with right:
+            st.subheader("Incidents by priority")
+            chart_with_table(data.incidents_by_priority(reports), "priority", "incidents")
+
+        st.subheader("All alerts")
+        show_table(data.alert_rows(reports), "No alerts in this dataset.")
+
+    with auth_tab:
+        failed = list(results.failed_logons)
+        st.subheader("Failed logons by account")
+        if failed:
+            chart_with_table(data.failures_by_account(failed), "account", "failures")
+            st.subheader("Failed logons (Security 4625) by account, source and reason")
+            st.dataframe(failed, hide_index=True)
+        else:
+            st.text("No failed logons (Security 4625) in this dataset.")
+        st.subheader("Authentication and account alerts")
+        show_table(data.alert_rows(reports, data.AUTHENTICATION_RULES), "No authentication or account alerts.")
+
+    with process_tab:
+        st.subheader("Suspicious processes and persistence")
+        st.caption("Alerts from the PowerShell rules (Sysmon 1, Security 4688, PowerShell 4104) and the "
+                   "persistence rules (Security 4698 and 4697, System 7045, Sysmon 11 and 13).")
+        show_table(data.alert_rows(reports, data.PROCESS_RULES), "No process or persistence alerts in this dataset.")
+
+    with network_tab:
+        st.subheader("Network alerts")
+        st.caption("Alerts from the network rules (Sysmon 3 connections and Sysmon 22 DNS queries).")
+        show_table(data.alert_rows(reports, data.NETWORK_RULES), "No network alerts in this dataset.")
+
+    with incident_tab:
+        rows = data.incident_rows(reports)
+        st.subheader("Incidents")
+        if not rows:
+            st.text("No incidents in this dataset.")
+        else:
+            st.dataframe(rows, hide_index=True)
+            chosen = st.selectbox("Incident to open", [row["incident"] for row in rows], key="incident")
+            report = data.find_report(reports, chosen)
+            st.text(data.incident_text(report))
+            st.subheader("Timeline")
+            show_table(data.timeline_rows(report), "No events.")
+            st.subheader("Alerts")
+            show_table(data.alert_rows([report]), "No alerts.")
+            st.subheader("Why this severity and confidence")
+            show_table(data.score_rows(report), "No score factors.")
+            st.subheader("False-positive review")
+            show_table(data.review_rows(report), "No review.")
+            st.subheader("Threat intelligence")
+            show_table(data.intel_rows(report), "No indicator matched a feed. No match is not proof of safety.")
+            st.subheader("ATT&CK techniques")
+            show_table(data.technique_rows([report]), "No technique mapped.")
+
+    with attack_tab:
+        st.subheader("MITRE ATT&CK techniques")
+        st.caption("Techniques the engine mapped, with the alerts and evidence events behind each mapping.")
+        show_table(data.technique_rows(reports), "No technique mapped in this dataset.")
+        if reports:
+            st.text(f"ATT&CK data: {reports[0]['attack_version']}. {reports[0]['attack_copyright']}")
+
+
 # ---------------------------------------------------------------- page
 
 st.title("SOC dashboard")
@@ -80,91 +173,36 @@ if not datasets:
 labels = [dataset.label for dataset in datasets]
 choice = st.selectbox("Dataset", labels, key="dataset")
 dataset = datasets[labels.index(choice)]
-try:
-    results = load(tuple(str(path) for path in dataset.files), tuple(str(path) for path in dataset.baseline))
-except (OSError, ValueError) as error:
-    st.error("The engine could not read these logs.")
-    st.text(str(error))
-    st.stop()
-reports = list(results.reports)
 
-overview_tab, auth_tab, process_tab, network_tab, incident_tab, attack_tab = st.tabs(
-    ["Overview", "Authentication", "Processes", "Network", "Incidents", "ATT&CK"])
 
-with overview_tab:
-    counts = data.overview(results)
-    tiles = st.columns(4)
-    tiles[0].metric("Events", f"{counts['events']:,}", border=True)  # :, adds thousands separators
-    tiles[1].metric("Alerts", f"{counts['alerts']:,}", border=True)
-    tiles[2].metric("Incidents", f"{counts['incidents']:,}", border=True)
-    tiles[3].metric("P1 and P2 incidents", f"{counts['urgent']:,}", border=True)
+if dataset.live is not None:
+    st.caption("Live lab feed: python -m soc_engine.live reads the Wazuh alerts every few seconds and runs the "
+               "engine on the Windows events inside them. This page reloads its results every 5 seconds.")
 
-    left, middle, right = st.columns(3)
-    with left:
-        st.subheader("Events by log source")
-        if results.events_by_source:
-            chart_with_table(list(results.events_by_source), "log source", "events")
-        else:
-            st.text("No events.")
-    with middle:
-        st.subheader("Alerts by severity")
-        chart_with_table(data.alerts_by_severity(reports), "severity", "alerts")
-    with right:
-        st.subheader("Incidents by priority")
-        chart_with_table(data.incidents_by_priority(reports), "priority", "incidents")
+    # A fragment is a part of the page that reruns on its own: run_every reruns it on a timer,
+    # so the live results refresh without the rest of the page (or the analyst's choices) resetting.
+    @st.fragment(run_every=data.LIVE_REFRESH_SECONDS)
+    def live_page() -> None:
+        view = data.load_live(dataset.live)
+        if view is None:
+            st.info("Waiting for the live feed: no results yet. Start it with python -m soc_engine.live "
+                    "(see the README). This page checks again every 5 seconds.")
+            return
+        if view.error:
+            st.error("The feed's last poll failed. It keeps the last good results and tries again.")
+            st.text(view.error)
+        if view.stale:
+            st.warning("The feed has not written for over 30 seconds. Is python -m soc_engine.live still running?")
+        with st.expander("Feed status"):
+            st.dataframe(list(view.status), hide_index=True)
+        show_results(view.results, view.wazuh_alerts)
 
-    st.subheader("All alerts")
-    show_table(data.alert_rows(reports), "No alerts in this dataset.")
-
-with auth_tab:
-    failed = list(results.failed_logons)
-    st.subheader("Failed logons by account")
-    if failed:
-        chart_with_table(data.failures_by_account(failed), "account", "failures")
-        st.subheader("Failed logons (Security 4625) by account, source and reason")
-        st.dataframe(failed, hide_index=True)
-    else:
-        st.text("No failed logons (Security 4625) in this dataset.")
-    st.subheader("Authentication and account alerts")
-    show_table(data.alert_rows(reports, data.AUTHENTICATION_RULES), "No authentication or account alerts.")
-
-with process_tab:
-    st.subheader("Suspicious processes and persistence")
-    st.caption("Alerts from the PowerShell rules (Sysmon 1, Security 4688, PowerShell 4104) and the "
-               "persistence rules (Security 4698 and 4697, System 7045, Sysmon 11 and 13).")
-    show_table(data.alert_rows(reports, data.PROCESS_RULES), "No process or persistence alerts in this dataset.")
-
-with network_tab:
-    st.subheader("Network alerts")
-    st.caption("Alerts from the network rules (Sysmon 3 connections and Sysmon 22 DNS queries).")
-    show_table(data.alert_rows(reports, data.NETWORK_RULES), "No network alerts in this dataset.")
-
-with incident_tab:
-    rows = data.incident_rows(reports)
-    st.subheader("Incidents")
-    if not rows:
-        st.text("No incidents in this dataset.")
-    else:
-        st.dataframe(rows, hide_index=True)
-        chosen = st.selectbox("Incident to open", [row["incident"] for row in rows], key="incident")
-        report = data.find_report(reports, chosen)
-        st.text(data.incident_text(report))
-        st.subheader("Timeline")
-        show_table(data.timeline_rows(report), "No events.")
-        st.subheader("Alerts")
-        show_table(data.alert_rows([report]), "No alerts.")
-        st.subheader("Why this severity and confidence")
-        show_table(data.score_rows(report), "No score factors.")
-        st.subheader("False-positive review")
-        show_table(data.review_rows(report), "No review.")
-        st.subheader("Threat intelligence")
-        show_table(data.intel_rows(report), "No indicator matched a feed. No match is not proof of safety.")
-        st.subheader("ATT&CK techniques")
-        show_table(data.technique_rows([report]), "No technique mapped.")
-
-with attack_tab:
-    st.subheader("MITRE ATT&CK techniques")
-    st.caption("Techniques the engine mapped, with the alerts and evidence events behind each mapping.")
-    show_table(data.technique_rows(reports), "No technique mapped in this dataset.")
-    if reports:
-        st.text(f"ATT&CK data: {reports[0]['attack_version']}. {reports[0]['attack_copyright']}")
+    live_page()
+else:
+    try:
+        results = load(tuple(str(path) for path in dataset.files), tuple(str(path) for path in dataset.baseline))
+    except (OSError, ValueError) as error:
+        st.error("The engine could not read these logs.")
+        st.text(str(error))
+        st.stop()
+    show_results(results)

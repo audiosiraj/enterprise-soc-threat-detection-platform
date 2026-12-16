@@ -1,8 +1,10 @@
-"""Start the read-only SOC dashboard: python -m soc_engine.dashboard [FILE...]
+"""Start the read-only SOC dashboard: python -m soc_engine.dashboard [FILE...] [--live[=STATE_FILE]]
 
 Run it from the detection-engine folder, then open http://localhost:8501 on the same computer.
 FILE: optional .evtx or OTRF .json/.jsonl/.zip log files from ONE environment, shown next to
 the samples and the downloaded public datasets.
+--live: also offer the live lab feed, read from the state file python -m soc_engine.live writes
+(default: live-state/state.json). The dashboard only reads that file; the feed does the polling.
 
 The settings below keep the dashboard on this computer: it listens on localhost only, opens no
 browser, asks for no e-mail address and sends no usage statistics. They are passed on the
@@ -15,7 +17,7 @@ from pathlib import Path
 
 from streamlit.web import cli as streamlit_cli
 
-from soc_engine.dashboard.data import FILES_VARIABLE
+from soc_engine.dashboard.data import FILES_VARIABLE, LIVE_STATE_PATH, LIVE_VARIABLE
 
 APP = Path(__file__).with_name("app.py")
 SAFE_SETTINGS = {
@@ -28,8 +30,25 @@ SAFE_SETTINGS = {
 }
 
 
+def split_live(names: list[str]) -> tuple[list[str], Path | None]:
+    """Take '--live' or '--live=STATE_FILE' out of the arguments: (log file names, state file or None).
+
+    Only the = form names a state file, because log files can end in .json too.
+    """
+    live, files = None, []
+    for name in names:
+        if name == "--live":
+            live = LIVE_STATE_PATH
+        elif name.startswith("--live="):
+            live = Path(name.split("=", 1)[1]).resolve()
+        else:
+            files.append(name)
+    return files, live
+
+
 def main(argv: list[str] | None = None) -> int:
-    files = [Path(name).resolve() for name in (sys.argv[1:] if argv is None else argv)]
+    names, live = split_live(list(sys.argv[1:] if argv is None else argv))
+    files = [Path(name).resolve() for name in names]
     for path in files:
         if not path.is_file():
             print(f"error: no such file: {path}", file=sys.stderr)
@@ -37,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     if files:
         # app.py runs in this same process, so it reads the file list from this variable.
         os.environ[FILES_VARIABLE] = os.pathsep.join(str(path) for path in files)
+    if live is not None:  # the state file may not exist yet: the page waits for the feed
+        os.environ[LIVE_VARIABLE] = str(live)
 
     arguments = ["run", str(APP)]
     for name, value in SAFE_SETTINGS.items():

@@ -100,6 +100,13 @@ this endpoint drops network events of processes that exit within about a second.
 [scenarios/network-investigation/README.md](scenarios/network-investigation/README.md).
 Incident reports: [investigation-reports/lab-scenario4/](investigation-reports/lab-scenario4/).
 
+**Live Python feed (2026-12-16):** `python -m soc_engine.live` reads the Wazuh alerts every 5 s
+through an SSH tunnel with a read-only indexer account, re-runs the engine on the Windows events
+inside them, and the dashboard (`--live`) refreshes every 5 s next to Wazuh's own alerts. A live
+burst of 7 failed logons became a P3 incident about 15 s after Wazuh's rule 100100 fired.
+Replaying the Scenario 4 and 5 alert exports gives the same Python alerts as their EVTX exports.
+Notes and limitations: [detection-engine/README.md](detection-engine/README.md#item-5-live-feed-soc_enginelive).
+
 ## Planned capabilities
 
 - Endpoint telemetry collection (Windows Security log, Sysmon, PowerShell logging)
