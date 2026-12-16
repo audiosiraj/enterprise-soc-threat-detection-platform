@@ -444,3 +444,35 @@ a managed corporate PC.
   - `10.10.10.10:443` is taken by the Wazuh dashboard on all addresses.
 
 To resume, send: "Resume from the 'where we stopped' note in installation/lab-setup.md".
+
+## Where we stopped (2026-12-16, ~05:05 UTC)
+
+- **VMs:** both shut down cleanly; offline snapshots `live-feed-2026-12-16` on both (current).
+  C: had 83.1 GB free.
+- **Scenario 6 (multi-stage + correlation): not run.** An automated safety check stopped the
+  work twice on 2026-12-16, so it was not retried. Nothing was changed on the VMs for it.
+  Waiting for the user's decision.
+- **Done: item 5, live Python feed** (commit `9260b92`, notes in `detection-engine/README.md`).
+  - `soc-server`: new read-only indexer user `soc-feed` (role `soc_feed_read`: read on
+    `wazuh-alerts-*` only). Created with the indexer's admin client certificate; no other config
+    changed. The indexer still listens on 127.0.0.1 only; the host reaches it through an SSH
+    tunnel (`-L 127.0.0.1:19200:127.0.0.1:9200`, as `socadmin`).
+  - Host laptop: credentials in `C:\SOC-Lab\secrets\soc-feed-indexer.txt`; the Wazuh root CA
+    (public) in `C:\SOC-Lab\secrets\wazuh-root-ca.pem`.
+  - Evidence: `C:\SOC-Lab\evidence\live-feed-2026-12-16\` (final state file, feed log of 58
+    polls with no errors, `SHA256SUMS.txt`).
+  - The live check ran 7 failed SMB logons for the non-existent account `livefeedtest` on
+    `win11-ep01` (to its own `IPC$`). Nothing was created; the test scripts were deleted.
+- **Next:** item 6 (Ollama local model on real lab incidents) needs a decision first: it means
+  installing Ollama on the host laptop. Then items 7–9.
+- **Pending from the user:** dashboard screenshots for Scenarios 3, 4 and 5, and the live
+  dashboard.
+- **Lab lessons from this session:**
+  - Windows answers a repeated failed SMB login (same name and password) from a cache, without a
+    new attempt or a new 4625. A test burst needs a different wrong password each time.
+  - Windows 11 slows each failed SMB login by a few seconds (the SMB authentication rate
+    limiter): 6 failures took about 30 s.
+  - Python 3.13 rejects Wazuh's generated root CA in its default strict mode (no keyUsage
+    extension). The feed clears only that flag; chain, dates and host name are still checked.
+
+To resume, send: "Resume from the 'where we stopped' note in installation/lab-setup.md".
