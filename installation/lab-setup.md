@@ -512,8 +512,8 @@ Approved by the user with conditions (official installer, checksum and signature
   - item 9, the interview prep guide (`6c6bfa0`)
 - **Not done:**
   - Scenario 6 (multi-stage). It was stopped twice by an automated safety check and not retried.
-  - The Streamlit Cloud deployment. It needs the user's account and a decision on who may view
-    the app. Open risk: `server.address = "localhost"` in the demo's config.
+  - (Done since: the public demo is deployed at <https://soc-detection-demo.streamlit.app/>, from
+    `streamlit_app.py` at the repo root, which has no `server.address` setting.)
   - The mock interview (the last step of Phase 23).
 - **Screenshots still wanted.** Boot `soc-server` only; the alerts are in its current snapshot.
   Times are UTC, which is UK time in December.
@@ -524,6 +524,12 @@ Approved by the user with conditions (official installer, checksum and signature
   | `screenshots/scenario5-alerts.png` | 16 Dec 2026 02:16–02:28 | `rule.id:(100150 or 100151 or 100152)` |
   | `screenshots/scenario4-alerts.png` | 16 Dec 2026 02:37–03:10 | `rule.id:(100141 or 100142 or 100145)` |
   | `screenshots/live-feed-wazuh.png` | 16 Dec 2026 04:51–04:56 | `data.win.eventdata.targetUserName:livefeedtest` |
-  | `screenshots/live-feed-dashboard.png` | Streamlit: `python -m soc_engine.dashboard --live=C:\SOC-Lab\evidence\live-feed-2026-12-16\live-state-final.json`, incident INC-20261216-f767f79f | — |
+
+
+- **Update 16 Dec, evening.** `screenshots/live-feed-dashboard.png` is taken (headless Edge via
+  Playwright, checked by eye) and committed. The four Wazuh screenshots in the table above are still
+  wanted. Automated tries failed: during them `soc-server` hit a soft lockup with load average 26 on
+  2 vCPU, so the dashboard answered inside the VM but timed out from the host. Take them by hand,
+  or retry the script after a fresh boot with nothing else running.
 
 To resume, send: "Resume from the 'where we stopped' note in installation/lab-setup.md".

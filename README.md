@@ -159,7 +159,7 @@ through an SSH tunnel with a read-only indexer account, re-runs the engine on th
 inside them, and the dashboard (`--live`) refreshes every 5 s next to Wazuh's own alerts. A live
 burst of 7 failed logons became a P3 incident about 15 s after Wazuh's rule 100100 fired.
 Replaying the Scenario 4 and 5 alert exports gives the same Python alerts as their EVTX exports.
-Notes and limitations: [detection-engine/README.md](detection-engine/README.md#item-5-live-feed-soc_enginelive).
+Screenshot: [live-feed-dashboard.png](screenshots/live-feed-dashboard.png). Notes and limitations: [detection-engine/README.md](detection-engine/README.md#item-5-live-feed-soc_enginelive).
 
 **Lab detection comparison (2026-12-16):** every detection was re-run on the lab evidence of
 scenarios 1–5 and compared across native Wazuh, custom Wazuh, the offline Wazuh model, Sigma and
