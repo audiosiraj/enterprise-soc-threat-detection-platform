@@ -8,7 +8,7 @@ The project's independent Python detection engine. Run the commands from this fo
 py -3.13 -m venv ..\.venv                                                    # once
 ..\.venv\Scripts\python.exe -m pip install --only-binary=:all: --no-binary=hexdump -r requirements-dev.txt
 ..\.venv\Scripts\python.exe -m soc_engine.datasets                          # pinned datasets
-..\.venv\Scripts\python.exe -m pytest                                       # 972 passed (2026-12-13)
+..\.venv\Scripts\python.exe -m pytest                                       # 1157 passed (2026-12-16)
 ```
 
 `hexdump` (needed by python-evtx) is published only as source; it is pure Python and builds
@@ -260,9 +260,26 @@ without a compiler.
     "Demo data" banner on every page.
   - The download runs in the entry file; the dashboard package still cannot open connections.
   - Try it locally: `..\.venv\Scripts\python.exe -m streamlit run streamlit_demo.py --server.address localhost`.
-  - To deploy on Streamlit Community Cloud: main file `detection-engine/streamlit_demo.py`,
-    Python 3.12. The repo is private; decide who may view the app before deploying. Not yet
-    checked: how the host treats the localhost setting in `.streamlit/config.toml`.
+  - **To deploy on Streamlit Community Cloud** (needs your Streamlit account linked to GitHub;
+    not deployed). Checked against docs.streamlit.io on 2026-12-16: the file organisation, app
+    dependencies, status and limitations, deploy, and sharing pages.
+    - Main file `detection-engine/streamlit_demo.py`. Python 3.12, the platform's default
+      ("Advanced settings" in the deploy dialog).
+    - The app runs from the repository root. Dependencies come from the entry file's folder
+      first: `detection-engine/requirements.txt` is used before `pyproject.toml` (the docs
+      advise one dependency file only; both hold the same pins).
+    - The platform also reads `detection-engine/.streamlit/config.toml`, and its values win over
+      a root config.
+    - **The platform always overrides some settings:** `browser.gatherUsageStats = true`,
+      `client.showErrorDetails = false`, `runner.fastReruns = true`, `server.runOnSave = true`
+      and `server.enableXsrfProtection = false`. So the hosted demo does send usage statistics
+      to Streamlit, unlike the local dashboard.
+    - **Open risk:** `server.address = "localhost"` is not on that list, and the docs don't say
+      whether the platform replaces it. If the deployed app doesn't load, check this first. Fix
+      it with a separate demo config, never by changing the local dashboard's setting.
+    - The repository is private. "Only specific people can view this app" keeps the app private
+      (the docs allow one private app at a time). A public app shows public-dataset results
+      only.
 
 ## Item 5: live feed (`soc_engine.live`)
 

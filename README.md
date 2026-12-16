@@ -8,17 +8,23 @@ An enterprise-style mini Security Operations Centre. It combines:
 - controlled incident response
 - an optional AI investigation assistant with guardrails
 
-> **Project status (2026-12-15): software track done; lab track in progress.**
+> **Project status (2026-12-16): software track done; lab track mostly done.**
 >
 > - **Software track (done).** All software is built and tested on **public attack datasets**
 >   (EVTX-ATTACK-SAMPLES and OTRF Security-Datasets).
-> - **Lab track (in progress).** A VirtualBox lab on the host laptop: Wazuh 4.14.11 on Ubuntu,
->   and a Windows 11 endpoint with Sysmon, PowerShell logging and the Wazuh agent. Scenario 1
->   (brute force) and Scenario 2 (PowerShell) are validated on our own lab logs.
-> - **Wazuh and Sigma rules** stay marked "pending lab validation" until a live test passes.
+> - **Lab track (mostly done).** A VirtualBox lab on the host laptop: Wazuh 4.14.11 on Ubuntu,
+>   and a Windows 11 endpoint with Sysmon, PowerShell logging and the Wazuh agent.
+>   - **Scenarios 1–5 were run live** on our own lab logs, with attack and benign tests.
+>   - A live Python feed reads the Wazuh alerts.
+>   - A local AI model ran on four real lab incidents.
+>   - Every detection was re-tested on the lab evidence.
+>   - **Scenario 6 (multi-stage) was not run in the lab.** It is tested only on synthetic data.
+> - **Wazuh and Sigma rules** stay marked "pending lab validation" until a live test passes. So
+>   far 24 of the 30 custom Wazuh rules are lab-validated.
 >
 > A capability is listed as done only after its tests pass. VM-dependent work is never marked
-> done before it has run in the lab. See the [project plan](documentation/project-plan.md).
+> done before it has run in the lab. See the [project plan](documentation/project-plan.md) and
+> the [as-built architecture](architecture/README.md).
 
 ## Progress
 
@@ -34,16 +40,61 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 7 | Software | Threat intelligence: offline IOC feeds with expiry, optional cached online lookups ([notes](detection-engine/README.md)) | ✅ Done (offline, test IOCs) |
 | 8 | Software | False-positive analyser: allowlist with expiry, baseline, tuning records ([notes](detection-engine/README.md)) | ✅ Done (synthetic data) |
 | 9 | Software | Incident reports: every Module 6 field, escaped log text ([example](investigation-reports/examples/INC-20260112-bf6c1137.md)) | ✅ Done (synthetic and public data) |
-| 10 | Software | AI investigation assistant: pseudonymised prompts, cited and checked answers ([guardrails](ai-investigation/README.md)) | ✅ Done: mock, local Ollama and optional external backends (tested with fakes; real-model run on the personal laptop pending) |
+| 10 | Software | AI investigation assistant: pseudonymised prompts, cited and checked answers ([guardrails](ai-investigation/README.md)) | ✅ Done: mock, local Ollama and optional external backends. Real-model run 2026-12-16: local `llama3.2:3b` on four lab incidents. Three answers passed the checks, one was flagged. All were shallow ([review](ai-investigation/README.md#lab-run-item-6-2026-12-16)) |
 | 11 | Software | Response playbooks, dry run only: approval gate, hash-chained audit log, rollback plans ([controls](incident-response/README.md)) | ✅ Done (dry run; real actions in Phase 20, lab) |
 | 12 | Software | Read-only Streamlit SOC dashboard on localhost: engine results, incident timelines, score factors ([notes](detection-engine/README.md)) | ✅ Done (synthetic and public data) |
 | 13–14 | Lab | VirtualBox lab on the host laptop; Wazuh 4.14.11 all-in-one ([lab setup](installation/lab-setup.md)) | ✅ Done |
-| 15 | Lab | Windows endpoint telemetry: audit policy, Sysmon 15.30, PowerShell logging, Wazuh agent | 🟡 Partial: 4624, 4625, 4634, 4672, 4688, 4104 and Sysmon 1 seen in Wazuh; 4698, 4720 and Sysmon 3/11/13/22 not checked yet |
-| 17–18 | Lab | Live rule validation and attack simulations | 🟡 Scenario 1 (brute force) validated ([report](scenarios/brute-force/README.md)); Scenario 2 (PowerShell) validated ([report](scenarios/powershell/README.md)) |
-| 16, 19–21 | Lab | Telemetry baseline, network and multi-stage scenarios, live response, full re-test on lab logs | 📋 Planned |
-| 22–23 | Wrap-up | Portfolio documentation, interview preparation | ⬜ Not started |
+| 15 | Lab | Windows endpoint telemetry: audit policy, Sysmon 15.30, PowerShell logging, Wazuh agent | ✅ Done: 4624, 4625, 4634, 4672, 4688, 4698, 4720, 4104 and Sysmon 1, 3, 11, 13 and 22 confirmed in Wazuh |
+| 16 | Lab | Telemetry baseline, Wazuh `logall` archive | 📋 Planned (outside the fast lab scope) |
+| 17–19 | Lab | Live rule validation and attack simulations | 🟡 Scenarios 1–5 validated live ([brute force](scenarios/brute-force/README.md), [PowerShell](scenarios/powershell/README.md), [persistence](scenarios/persistence/README.md), [network](scenarios/network-investigation/README.md), [accounts](scenarios/account-monitoring/README.md)). Scenario 6 not run |
+| 20 | Lab | Live feed and response on lab data | 🟡 Live Python feed done ([notes](detection-engine/README.md#item-5-live-feed-soc_enginelive)). Real response actions planned |
+| 21 | Lab | Re-test every detection on our own lab logs | 🟡 Scenarios 1–5 done ([comparison](test-results/lab-detection-comparison.md)). Scenario 6 not run |
+| 22–23 | Wrap-up | Portfolio documentation, interview preparation | 🟡 In progress: [architecture](architecture/README.md), [demo video plan](documentation/demo-video-plan.md) |
 
-## Lab results so far
+## What works (tested)
+
+- **Endpoint telemetry.** Windows Security, System, PowerShell (4104) and Sysmon logs from the
+  lab endpoint reach Wazuh.
+- **Custom detections.**
+  - 30 Wazuh rules (IDs 100100–100199) and 23 Sigma rules. 24 of the Wazuh rules are
+    lab-validated.
+  - Each rule is in a [register](test-results/wazuh-sigma-register.md) with its test evidence.
+- **An independent Python engine,** which works from raw events, not only from Wazuh alerts:
+  - parser and detection rules
+  - correlation into incidents with timelines
+  - explainable severity and confidence (P1–P4)
+  - ATT&CK mapping with evidence
+  - offline threat intelligence
+  - false-positive review
+  - incident reports
+- **Live feed.** The engine reads the Wazuh alerts every 5 s and shows its incidents on a
+  read-only Streamlit dashboard, next to Wazuh's own alerts.
+- **Response playbooks** run as a dry run only, with an approval gate, a hash-chained audit log
+  and a rollback plan.
+- **Optional AI assistant.**
+  - It runs on a local model and gets pseudonymised prompts.
+  - Each claim must cite an event, and the answers are checked.
+  - It has no execution rights, and its output is labelled "AI-generated, unverified".
+- **Five lab scenarios** ran live with attack and benign tests. Each has a report, incident
+  reports and evidence hashes ([lab results](#lab-results)).
+
+## Quick start (no lab needed)
+
+**[WINDOWS POWERSHELL — HOST LAPTOP]** (from `detection-engine`, Python 3.12 or 3.13)
+
+```powershell
+py -3.13 -m venv ..\.venv
+..\.venv\Scripts\python.exe -m pip install --only-binary=:all: --no-binary=hexdump -r requirements-dev.txt
+..\.venv\Scripts\python.exe -m soc_engine.datasets        # download the pinned public datasets
+..\.venv\Scripts\python.exe -m pytest                     # the full test suite
+..\.venv\Scripts\python.exe -m soc_engine.reports tests\fixtures\scenario6_multi_stage.jsonl --stdout
+..\.venv\Scripts\python.exe -m soc_engine.dashboard       # then open http://localhost:8501
+```
+
+The report command prints two incident reports (P1 and P2) for the synthetic multi-stage
+sample. The lab setup is in [installation/lab-setup.md](installation/lab-setup.md).
+
+## Lab results
 
 **Scenario 1, brute force (2026-12-14, re-run 2026-12-15):** password guessing and a password
 spray over SMB against `win11-ep01`, from inside the isolated lab. The re-run also confirmed
@@ -115,27 +166,33 @@ Wazuh alone stayed at level 6 for the brute force and level 9 for persistence; t
 level-12 rules fired on normal Windows processes. Every difference between the approaches is
 explained there.
 
-## Planned capabilities
+## Known limitations
 
-- Endpoint telemetry collection (Windows Security log, Sysmon, PowerShell logging)
-- Custom Wazuh and Sigma detections, each recorded in a detection register with test evidence
-- An independent Python detection, correlation and severity/confidence engine
-- Six investigation scenarios:
-  - brute force
-  - suspicious PowerShell
-  - persistence
-  - network investigation
-  - account and privilege monitoring
-  - multi-stage attack
-- Incident response playbooks with dry-run mode, human approval, audit logging and rollback
-- Professional investigation reports
-- A read-only Streamlit SOC dashboard over the engine's results
+- **Scenario 6 (multi-stage attack) was not run in the lab.** Correlation into one multi-stage
+  incident is tested on synthetic data only.
+- **One endpoint, one small lab.** One Windows 11 VM and no domain controller. The SIEM server
+  also acted as the attack source or lab server during tests. The baselines and thresholds were
+  not checked against real enterprise traffic.
+- **Six custom Wazuh rules are not lab-validated** (100115, 100125, 100126, 100131, 100143 and
+  100144). The Sigma rules run in an offline evaluator only, not in a live SIEM backend.
+- **The live feed sees only events Wazuh raised an alert for.** Wazuh's `logall` archive is off.
+  The scenario evidence (EVTX exports) holds every event.
+- **Sysmon on the endpoint drops network events** of processes that exit within about a second.
+  The endpoint's clock can lag by up to about a minute (VirtualBox on Hyper-V).
+- **The local AI model's answers are shallow.** Treat them as drafts, never as findings.
+- **Response is a dry run only.** No real containment actions were built.
+
+## Architecture
+
+[architecture/README.md](architecture/README.md) has four as-built diagrams: the lab network
+with its trust boundaries, the live detection path, the scenario evidence path and the engine
+pipeline. It also lists what changed from the original design, and why.
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
-| `architecture/` | Architecture, data-flow and network diagrams |
+| `architecture/` | As-built network, data-flow and pipeline diagrams (Mermaid) |
 | `installation/` | Ubuntu, Windows and Wazuh setup guides |
 | `wazuh/` | Custom rules and configurations |
 | `sigma/` | Sigma rules (`sigma/rules/`), vendor-neutral versions of the detections |
@@ -146,7 +203,7 @@ explained there.
 | `incident-response/` | Playbooks and controlled automation |
 | `scenarios/` | The six scenarios, each with simulation, detection, investigation and report |
 | `investigation-reports/`, `test-results/`, `screenshots/` | Evidence |
-| `documentation/` | Project plan and supporting docs |
+| `documentation/` | Project plan, learning log, demo video plan |
 
 ## Safety and ethics
 
