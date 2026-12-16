@@ -381,3 +381,31 @@ a managed corporate PC.
 - Snapshots: `end-2026-12-16` on both VMs (offline, after clean shutdowns). C: 32.5 GB free.
 - **To resume, send:** "Resume Phase 13 from the 'where we stopped' note in
   installation/lab-setup.md".
+
+### Resumed 2026-12-16 (~01:05–01:15 UTC): time zone fixed, scripts removed
+
+- **`win11-ep01` time zone is now UTC** (`Set-TimeZone -Id UTC`; was Pacific Standard Time).
+  Event Viewer and `Get-WinEvent` now show the same clock as Wazuh.
+- **`C:\SOC-Stage` cleaned:** all 18 `*.ps1` files deleted (copies of repo files and test
+  scripts). Kept: the Scenario 1/2 EVTX exports and run logs, `sysmon-config.xml`, `Sysmon.zip`,
+  the OpenSSH and Wazuh agent installers, the public SSH key, the setup logs. Test user
+  `s3testuser` and task `SOC-LAB-S3-Task` confirmed absent.
+- **Timestamp re-check** (one PowerShell connection to 10.10.10.10:1514, pid 2928):
+
+  | Source | Time (UTC) |
+  |---|---|
+  | Windows event `SystemTime` (endpoint clock) | 01:07:57.2 |
+  | Sysmon `UtcTime` field | 01:08:43.9 |
+  | Wazuh alert 100140 `timestamp` (manager clock) | 01:08:50.7 |
+
+  The endpoint clock was about 50 s behind `soc-server` at that moment. Sysmon's `UtcTime` was
+  close to the real time, but the event's `SystemTime` was not.
+- **Finding: the endpoint clock runs slow.** Back-to-back readings showed it gaining only about
+  1.1 s per 1.5 s of real time, falling up to ~50 s behind before VBoxService's time sync pulled it
+  back (offsets seen: 50, 12, 6, 3, 7, 13 s). This is VirtualBox on the Windows hypervisor (NEM),
+  like the stalls. Setting VBoxService `--timesync-set-threshold` 1000 ms and `--timesync-interval`
+  5000 ms made no difference, so both properties were removed again.
+- **Rule for investigations:** on this endpoint, match events by process ID, logon ID and
+  sequence, not exact time. Trust the Wazuh alert time and Sysmon `UtcTime` more than the event's
+  `SystemTime`; expect up to about a minute of skew. Time-window rules (e.g. 100102's 10 minutes)
+  are not affected at that scale.
