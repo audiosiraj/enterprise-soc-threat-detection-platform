@@ -421,3 +421,26 @@ a managed corporate PC.
   snapshot after the Windows install); on both, `s2-ok-2026-12-15`, `phase13-done-2026-12-16`,
   `end-2026-12-16`, `utc-2026-12-16`.
 - C: free space **31.1 → 90.4 GB**.
+
+## Where we stopped (2026-12-16, ~03:25 UTC)
+
+- **VMs:** both shut down cleanly; offline snapshots `s4-s5-done-2026-12-16` on both (current).
+  C: had 84.4 GB free.
+- **Manager rule file:** `f8322f75…` (same as the repo).
+- **Done this session (FULL PROJECT MODE list):** 0 snapshot cleanup; 1 Scenario 3
+  (persistence); 2 Scenario 5 (accounts): 100150–100152 validated after fixing removals firing
+  100150; 3 Scenario 4 (network): 100141, 100142, 100145 validated; 100145 and PY-NET-001
+  fixed; 100144 not validated.
+- **Paused: item 4, Scenario 6 (multi-stage + correlation).** Waiting for the user's decision
+  on how to approach it; nothing was built or run for it.
+- **Next after that:** items 5–9 (live Python feed, Ollama, lab re-test of software-track
+  detections, Streamlit demo and docs, interview guide).
+- **Pending from the user:** dashboard screenshots for Scenarios 3, 4 and 5 (boot `soc-server`
+  only; time ranges and filters are in the session summary).
+- **Lab lessons from this session:**
+  - Run every endpoint test as its own SSH call (each call is a separate logon session).
+  - The endpoint's SSH shell is Windows PowerShell 5.1, so use scripts rather than `&&`.
+  - Keep a test process alive about 20 s after its last connection, or Sysmon may not log it.
+  - `10.10.10.10:443` is taken by the Wazuh dashboard on all addresses.
+
+To resume, send: "Resume from the 'where we stopped' note in installation/lab-setup.md".
