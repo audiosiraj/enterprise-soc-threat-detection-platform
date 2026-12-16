@@ -299,3 +299,29 @@ and writes a state file that the dashboard reloads every 5 s.
   - An incident's ID is a hash of its alerts, so it changes when a new alert joins.
   - Read over several hours, all lab tests run by `labadmin` on one host join into one incident
     (the account-on-host key links alerts up to 2 h apart).
+
+## Item 7: lab detection comparison (`soc_engine.rulesets.lab`)
+
+Re-runs every software-track detection on our own lab evidence and compares the approaches:
+native and custom Wazuh (live, from the exported alerts), the offline Wazuh model and Sigma (on
+the endpoint's EVTX exports), and the Python engine (rules plus the whole pipeline), both on the
+EVTX exports and on the events Wazuh forwarded. Result:
+[test-results/lab-detection-comparison.md](../test-results/lab-detection-comparison.md).
+
+- Run (host laptop, VMs not needed): `..\.venv\Scripts\python.exe -m soc_engine.rulesets.lab`.
+- The evidence stays outside the repo (`C:\SOC-Lab\evidence`, or `SOC_LAB_EVIDENCE`). Every file
+  is checked against its pinned SHA-256 first; a changed file stops the run.
+- Each detection is compared as fired / not fired. Every difference needs an explanation in
+  `KNOWN_DIFFERENCES`, and every native Wazuh alert at level 10 or above needs a verdict in
+  `NATIVE_NOTES`; `tests/test_lab_comparison.py` fails otherwise, and checks that the committed
+  file matches a fresh run (those tests skip on a computer without the evidence).
+- **Results (2026-12-16):** all 14 committed lab incident reports come out again with the same
+  IDs. On the same evidence, each detection fired alike in Python, in its custom Wazuh rules and
+  in its Sigma rules, apart from beaconing (PY-NET-001: only Python can express it) and 4
+  explained differences: a temporary diagnostic rule (S1) and one S2 connection that is in the
+  Wazuh export but not in the EVTX export.
+- **Native Wazuh alone:** at most level 6 for the brute force and level 9 for persistence. Its
+  level-12 alerts were 2 true positives (92057, 60154 for a removal), 1 benign (92058) and 3
+  noisy rules (61618, 61634, 61638) firing on normal svchost, backgroundTaskHost and dllhost
+  starts: Sysmon logged their ParentImage as "-", so the built-in "normal parent" rules cannot
+  clear them.

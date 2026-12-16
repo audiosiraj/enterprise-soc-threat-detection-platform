@@ -107,6 +107,14 @@ burst of 7 failed logons became a P3 incident about 15 s after Wazuh's rule 1001
 Replaying the Scenario 4 and 5 alert exports gives the same Python alerts as their EVTX exports.
 Notes and limitations: [detection-engine/README.md](detection-engine/README.md#item-5-live-feed-soc_enginelive).
 
+**Lab detection comparison (2026-12-16):** every detection was re-run on the lab evidence of
+scenarios 1–5 and compared across native Wazuh, custom Wazuh, the offline Wazuh model, Sigma and
+the Python engine, with the correlated incidents and their dry-run response plans:
+[test-results/lab-detection-comparison.md](test-results/lab-detection-comparison.md). Native
+Wazuh alone stayed at level 6 for the brute force and level 9 for persistence; three built-in
+level-12 rules fired on normal Windows processes. Every difference between the approaches is
+explained there.
+
 ## Planned capabilities
 
 - Endpoint telemetry collection (Windows Security log, Sysmon, PowerShell logging)
