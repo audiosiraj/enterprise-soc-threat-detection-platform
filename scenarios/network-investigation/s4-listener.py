@@ -30,7 +30,12 @@ def main() -> None:
         for port in PORTS:
             server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            server.bind((address, port))
+            try:
+                server.bind((address, port))
+            except OSError as error:  # e.g. 10.10.10.10:443 is the Wazuh dashboard
+                print(f"skipped {address}:{port}: {error.strerror}")
+                server.close()
+                continue
             server.listen(16)
             server.setblocking(False)
             selector.register(server, selectors.EVENT_READ)

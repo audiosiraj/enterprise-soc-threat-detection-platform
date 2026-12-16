@@ -58,7 +58,7 @@ def test_rule_ids_are_unique_and_in_the_project_block():
 
 LAB_VALIDATED_IDS = {100100, 100101, 100102, 100110, 100111, 100112, 100113, 100114, 100140,
                      100120, 100121, 100122, 100123, 100124, 100127, 100128, 100129, 100130,
-                     100150, 100151, 100152}  # Scenarios 1-3, 5 and 100140 (live, 2026-12-14/16)
+                     100150, 100151, 100152, 100141, 100142, 100145}  # Scenarios 1-5 (live, 2026-12-14/16)
 
 
 def test_every_rule_has_a_lab_status_and_names_its_python_rule():
@@ -129,7 +129,9 @@ def test_history_rules_use_the_python_thresholds():
     assert (BY_ID[100100].frequency, BY_ID[100100].timeframe) == (brute.failures, seconds(brute.window))
     assert (BY_ID[100101].frequency, BY_ID[100101].timeframe) == (spray.accounts, seconds(spray.window))
     assert BY_ID[100102].timeframe == seconds(success.window)
-    assert (BY_ID[100145].frequency, BY_ID[100145].timeframe) == (scan.ports, seconds(scan.window))
+    # 100145 is calibrated live (2026-12-16): Wazuh stored about two events per connection,
+    # so frequency is twice the Python port count. See scenarios/network-investigation/README.md.
+    assert (BY_ID[100145].frequency, BY_ID[100145].timeframe) == (2 * scan.ports, seconds(scan.window))
     assert BY_ID[100152].timeframe == seconds(new_admin.window)
     for rule_id in (100100, 100101, 100102, 100145, 100152):
         assert not BY_ID[rule_id].modelled  # they need history: never matched by the model

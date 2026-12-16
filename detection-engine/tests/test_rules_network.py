@@ -44,6 +44,25 @@ def test_beacon_on_unknown_port_maps_no_technique():
     assert "no ATT&CK technique mapped: the protocol on port 4444 is unknown" in alert.reasons
 
 
+def test_beacon_inside_irregular_traffic_to_the_same_server_fires():
+    # Lab finding (2026-12-16): one-off connections minutes earlier to the same server and
+    # port hid a 12-second beacon, because jitter was measured over every connection.
+    irregular = [0, 95, 400, 1300]
+    beacon = [2000 + 12 * n + wobble for n, wobble in enumerate([0, 1, -1, 0, 2, -2, 1])]
+    events = [updater_connection(at=t, dst_port=8080) for t in irregular + beacon]
+
+    alert = only(Beaconing().detect(events))
+
+    assert len(alert.evidence) == 7  # just the regular stretch, not the one-off connections
+    assert "about every 12 s" in alert.summary
+
+
+def test_long_gaps_between_bursts_are_not_a_beacon():
+    # Three short bursts far apart: no 6 consecutive connections have machine-like timing.
+    times = [0, 3, 6, 600, 603, 606, 1500, 1503, 1506]
+    assert Beaconing().detect([updater_connection(at=t) for t in times]) == []
+
+
 def test_irregular_too_few_or_too_fast_connections_are_quiet():
     irregular = [
         connection(at=t, dst_ip=C2_IP, dst_port=443, image=CHROME, guid=UPDATER_GUID)

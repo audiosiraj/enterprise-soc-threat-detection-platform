@@ -10,7 +10,7 @@
      "connections": [{"image": "cscript", "ip": "10.10.10.10", "port": 8080, "count": 1, "gap": 0}],
      "python": {"PY-NET-002": "low"}, "wazuh_model": 100141, "wazuh_live": [100141]},
     {"id": "N2", "kind": "attack", "description": "cscript looks up a made-up DNS name (lookup fails: no DNS server)",
-     "dns": [{"image": "cscript", "name": "n4-lab-test.invalid"}],
+     "dns": [{"image": "cscript", "name": "n4-lab-test.example"}],
      "python": {"PY-NET-002": "medium"}, "wazuh_model": 100144, "wazuh_live": [100144]},
     {"id": "N3", "kind": "attack", "description": "PowerShell opens a TCP connection to an external (non-private) address",
      "connections": [{"image": "powershell", "ip": "203.0.113.10", "port": 443, "count": 1, "gap": 0}],

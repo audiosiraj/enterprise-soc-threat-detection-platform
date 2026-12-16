@@ -27,7 +27,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 0 | — | Planning & repository | ✅ Done |
 | 1 | Software | Log parser & normaliser ([notes](detection-engine/README.md)) | ✅ Done (78 tests pass) |
 | 2 | Software | Detection rules for the six scenarios ([register](test-results/detection-register.md)) | ✅ Done (15 rules, 203 tests pass; lab validation pending) |
-| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 21 Wazuh rules lab-validated (Scenarios 1–3, 5 and 100140); the rest **pending lab validation** |
+| 3 | Software | Wazuh and Sigma rules ([register](test-results/wazuh-sigma-register.md)) | ✅ Written and checked offline (30 Wazuh + 23 Sigma rules). 24 Wazuh rules lab-validated (Scenarios 1–5); the rest **pending lab validation** |
 | 4 | Software | Correlation engine: alerts to incidents with stages and timelines ([notes](detection-engine/README.md)) | ✅ Done (scenario 6: 7 alerts -> 2 incidents) |
 | 5 | Software | Severity & confidence: explainable scores and P1–P4 priority ([notes](detection-engine/README.md)) | ✅ Done (scenario 6 = P1) |
 | 6 | Software | MITRE ATT&CK mapper: evidence per mapping, Navigator layers ([notes](detection-engine/README.md)) | ✅ Done (ATT&CK v20.1) |
@@ -90,6 +90,15 @@ The run found that 100150 also fired on group **removals** (built-in parents cov
 fixed with an eventID check and re-tested live. Report:
 [scenarios/account-monitoring/README.md](scenarios/account-monitoring/README.md). Incident report:
 [investigation-reports/lab-scenario5/](investigation-reports/lab-scenario5/).
+
+**Scenario 4, network (2026-12-16):** cscript and PowerShell connections, a TEST-NET "external"
+address routed inside the lab, a 12-second beacon and a 20-port scan. Wazuh 100141, 100142 and
+100145 and Python PY-NET-001/002/003 fired; a 10-port control stayed below the scan threshold.
+Found and fixed: the Wazuh scan rule never fired (now `if_matched_group`, frequency calibrated
+live) and the Python beacon rule missed a beacon mixed with other traffic. Also found: Sysmon on
+this endpoint drops network events of processes that exit within about a second. Report:
+[scenarios/network-investigation/README.md](scenarios/network-investigation/README.md).
+Incident reports: [investigation-reports/lab-scenario4/](investigation-reports/lab-scenario4/).
 
 ## Planned capabilities
 

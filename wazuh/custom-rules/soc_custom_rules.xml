@@ -369,12 +369,16 @@
        so the built-in 92102 (RPC) and 92103 (LDAP) alerts, loaded first at the same level,
        keep priority. PowerShell over UDP is not covered. -->
 
+</group>
+
+<group name="soc_project,lab_validated,">
+
   <rule id="100141" level="6">
     <if_sid>61605, 92101, 92108</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$</field>
     <field name="win.eventdata.initiated">^true$</field>
     <description>$(win.eventdata.image) connected to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
-    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-NET-002 | Lab-validated 2026-12-16: fired live on N1 (cscript to 10.10.10.10:8080) and on each of the 7 beacon requests (N5). Limitation: Sysmon on this endpoint drops event 3 for processes that exit within ~1 s of connecting. Evidence: scenarios/network-investigation/README.md</info>
     <group>scenario_4,</group>
   </rule>
 
@@ -383,9 +387,13 @@
     <if_sid>100140, 100141</if_sid>
     <field name="win.eventdata.destinationIp" type="pcre2" negate="yes">^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)|^(::1$|fe80:|f[cd][0-9a-f]{2}:)</field>
     <description>$(win.eventdata.image) connected to an external address: $(win.eventdata.destinationIp):$(win.eventdata.destinationPort)</description>
-    <info type="text">PY-NET-002 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-NET-002 | Lab-validated 2026-12-16: fired live on N3 (PowerShell to 203.0.113.10:443) and N4 (cscript to 203.0.113.10:8080), a TEST-NET address routed to soc-server. Evidence: scenarios/network-investigation/README.md</info>
     <group>scenario_4,</group>
   </rule>
+
+</group>
+
+<group name="soc_project,pending_lab_validation,">
 
   <!-- 61650 = built-in "Sysmon - Event 22: DNS Query event". -->
   <rule id="100143" level="6">
@@ -407,26 +415,32 @@
     <group>scenario_4,</group>
   </rule>
 
-  <!-- Counts only Sysmon 3 events whose final rule is 61605; connections caught by a more
-       specific rule are not counted. Known risk: the built-in level-0 rules 92101 and 92108
-       are tried before anything else under 61605, so connections they catch never count.
-       Needs a live test before it is trusted. -->
-  <rule id="100145" level="10" frequency="15" timeframe="60">
-    <if_matched_sid>61605</if_matched_sid>
+</group>
+
+<group name="soc_project,lab_validated,">
+
+  <!-- Counts Sysmon 3 events that ended at one of OUR Scenario 4 connection rules (group
+       scenario_4: 100140-100142; the DNS rules have no ports, so same_field drops them).
+       Changed 2026-12-16: the first version counted only events whose final rule was 61605,
+       and a live 20-port PowerShell scan (final rule 100140) never fired it. The Sysmon config
+       logs connections only for interpreters and LOLBins, which our rules cover, except
+       cmd.exe and bitsadmin.exe. Calibrated live: with frequency 15 it fired after only 7
+       distinct ports (Wazuh stored about two events per connection), so a 10-port benign test
+       fired it. frequency 30 is the empirical value for "about 15 ports"; re-check it if the
+       Wazuh version changes. -->
+  <rule id="100145" level="10" frequency="30" timeframe="60">
+    <if_matched_group>scenario_4</if_matched_group>
     <same_field>win.eventdata.sourceIp</same_field>
     <same_field>win.eventdata.destinationIp</same_field>
     <different_field>win.eventdata.destinationPort</different_field>
     <description>Port scan: $(win.eventdata.sourceIp) reached 15 different ports on $(win.eventdata.destinationIp) within 60 seconds</description>
-    <info type="text">PY-NET-003 | Pending lab validation (Phase 17): not yet run in Wazuh.</info>
+    <info type="text">PY-NET-003 | Lab-validated 2026-12-16: after the change to if_matched_group and frequency 30, fired once on a 20-port PowerShell scan (N6) and not on a 10-port control (B1). Evidence: scenarios/network-investigation/README.md</info>
     <mitre>
       <id>T1046</id>
     </mitre>
     <group>scenario_4,</group>
   </rule>
 
-</group>
-
-<group name="soc_project,lab_validated,">
 
   <!-- ============================================================ Scenario 5: accounts -->
 

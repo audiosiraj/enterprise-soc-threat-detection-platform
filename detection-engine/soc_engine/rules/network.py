@@ -5,7 +5,6 @@ Sysmon writes the side that opened a connection as Source and the other side as 
 for outgoing (Initiated=true) and incoming connections alike.
 """
 
-import statistics
 from collections.abc import Sequence
 from datetime import timedelta
 from itertools import pairwise
@@ -126,18 +125,43 @@ class Beaconing(Rule):
         )
         alerts = []
         for group in groups.values():
-            if len(group) < self.min_connections:
-                continue
-            # pairwise([a, b, c]) gives (a, b), (b, c): each connection with the next one.
-            gaps = [(later.timestamp_utc - earlier.timestamp_utc).total_seconds()
-                    for earlier, later in pairwise(group)]
-            mean = statistics.fmean(gaps)
-            if not self.min_interval.total_seconds() <= mean <= self.max_interval.total_seconds():
-                continue
-            jitter = statistics.pstdev(gaps) / mean
-            if jitter <= self.max_jitter:
-                alerts.append(self.alert_for(group, mean, jitter))
+            found = self.regular_stretch(group)
+            if found:
+                alerts.append(self.alert_for(*found))
         return alerts
+
+    def regular_stretch(self, group: list[NormalisedEvent]):
+        """The longest run of consecutive connections whose timing is machine-like.
+
+        Checking only the whole group missed a lab beacon (2026-12-16): earlier, irregular
+        connections from the same program to the same server made the overall jitter huge.
+        Returns (connections, mean gap, jitter), or None when no run of min_connections fits.
+        """
+        # pairwise([a, b, c]) gives (a, b), (b, c): each connection with the next one.
+        gaps = [(later.timestamp_utc - earlier.timestamp_utc).total_seconds()
+                for earlier, later in pairwise(group)]
+        need = self.min_connections - 1  # gaps in the shortest run that counts
+        low, high = self.min_interval.total_seconds(), self.max_interval.total_seconds()
+        best = None
+        for start in range(len(gaps)):
+            total = squares = 0.0  # running sums, so each longer run costs O(1) to check
+            for end in range(start, len(gaps)):
+                total += gaps[end]
+                squares += gaps[end] ** 2
+                count = end - start + 1
+                if count < need or (best and count <= best[1] - best[0]):
+                    continue
+                mean = total / count
+                if not low <= mean <= high:
+                    continue
+                variance = max(squares / count - mean ** 2, 0.0)  # population variance
+                jitter = variance ** 0.5 / mean
+                if jitter <= self.max_jitter:
+                    best = (start, end + 1, mean, jitter)
+        if not best:
+            return None
+        start, stop, mean, jitter = best
+        return group[start:stop + 1], mean, jitter
 
     def alert_for(self, group: list[NormalisedEvent], mean: float, jitter: float) -> Alert:
         first = group[0]

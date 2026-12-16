@@ -6,7 +6,10 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('SETUP', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'B1', 'CLEANUP')]
-    [string]$Test
+    [string]$Test,
+    # Seconds the test process stays alive after its last connection. Sysmon drops network
+    # events of processes that exit before it handles them (found in the 2026-12-16 run).
+    [int]$Linger = 0
 )
 $ErrorActionPreference = 'Stop'
 
@@ -45,6 +48,7 @@ function Invoke-CscriptGet([string]$Url, [int]$Count, [int]$GapSeconds) {
     $script = @'
 Dim url, n, gap, i, x
 url = WScript.Arguments(0) : n = CInt(WScript.Arguments(1)) : gap = CInt(WScript.Arguments(2))
+linger = CInt(WScript.Arguments(3))
 For i = 1 To n
   Set x = CreateObject("MSXML2.ServerXMLHTTP.6.0")
   x.setTimeouts 3000, 3000, 3000, 3000
@@ -58,19 +62,24 @@ For i = 1 To n
   Set x = Nothing
   If i < n Then WScript.Sleep gap * 1000
 Next
+WScript.Sleep linger * 1000
 '@
     Set-Content -Path $Vbs -Value $script -Encoding ASCII
-    & cscript.exe //NoLogo $Vbs $Url $Count $GapSeconds
+    & cscript.exe //NoLogo $Vbs $Url $Count $GapSeconds $Linger
 }
 
 switch ($Test) {
     'SETUP' {
         route.exe add $External mask 255.255.255.255 $Server | Out-Null
         Write-Step 'route-add' "$External via $Server"
+        # With NAT unplugged there is no DNS server, so Windows sends no query and Sysmon logs
+        # no event 22. soc-server runs no DNS service: the query goes out and times out in the lab.
+        Set-DnsClientServerAddress -InterfaceAlias 'SOC-Lab' -ServerAddresses $Server
+        Write-Step 'dns-server' "SOC-Lab -> $Server"
     }
     'N1' { Write-Step 'cscript-get' "http://${Server}:8080/n1"; Invoke-CscriptGet "http://${Server}:8080/n1" 1 0 }
-    'N2' { Write-Step 'cscript-dns' 'n4-lab-test.invalid'; Invoke-CscriptGet 'http://n4-lab-test.invalid:8080/n2' 1 0 }
-    'N3' { Write-Step 'ps-connect' "${External}:443"; "connected=" + (Connect-Port $External 443) }
+    'N2' { Write-Step 'cscript-dns' 'n4-lab-test.example'; Invoke-CscriptGet 'http://n4-lab-test.example:8080/n2' 1 0 }
+    'N3' { Write-Step 'ps-connect' "${External}:443"; "connected=" + (Connect-Port $External 443); Start-Sleep -Seconds $Linger }
     'N4' { Write-Step 'cscript-get' "http://${External}:8080/n4"; Invoke-CscriptGet "http://${External}:8080/n4" 1 0 }
     'N5' { Write-Step 'cscript-beacon' "http://${Server}:8080/n5 x7 every 12 s"; Invoke-CscriptGet "http://${Server}:8080/n5" 7 12; Write-Step 'beacon-end' }
     'N6' {
@@ -78,16 +87,20 @@ switch ($Test) {
         $open = 0
         foreach ($port in 20001..20020) { if (Connect-Port $Server $port) { $open++ }; Start-Sleep -Milliseconds 300 }
         Write-Step 'scan-end' "connected=$open/20"
+        Start-Sleep -Seconds $Linger
     }
     'B1' {
         Write-Step 'ps-connect-few' "$Server ports 20001-20010"
         $open = 0
         foreach ($port in 20001..20010) { if (Connect-Port $Server $port) { $open++ }; Start-Sleep -Milliseconds 300 }
         Write-Step 'few-end' "connected=$open/10"
+        Start-Sleep -Seconds $Linger
     }
     'CLEANUP' {
         route.exe delete $External | Out-Null
+        Set-DnsClientServerAddress -InterfaceAlias 'SOC-Lab' -ResetServerAddresses
         Remove-Item -Path $Vbs -ErrorAction SilentlyContinue
-        Write-Step 'cleanup' ('route left: ' + [bool](route.exe print $External | Select-String $External -Quiet))
+        $dns = (Get-DnsClientServerAddress -InterfaceAlias 'SOC-Lab' -AddressFamily IPv4).ServerAddresses -join ' '
+        Write-Step 'cleanup' ('route left: ' + [bool](route.exe print $External | Select-String $External -Quiet) + "; SOC-Lab DNS: '$dns'")
     }
 }

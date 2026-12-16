@@ -60,7 +60,9 @@ def test_plan_stays_inside_the_lab():
             address = ipaddress.ip_address(item["ip"])
             assert address in lab or address in test_net_3, (test["id"], item["ip"])
         for item in test.get("dns", []):
-            assert item["name"].endswith(".invalid"), item["name"]  # RFC 2606: never resolves
+            # RFC 2606 reserved TLDs never resolve. (.invalid is answered locally by Windows'
+            # resolver without sending a query, so Sysmon logs no event 22 for it.)
+            assert item["name"].endswith((".invalid", ".example")), item["name"]
     assert {"N1", "N2", "N3", "N4", "N5", "N6", "B1"} <= {test["id"] for test in RUN_TESTS}
     assert any(test["kind"] == "benign" for test in RUN_TESTS)
 
