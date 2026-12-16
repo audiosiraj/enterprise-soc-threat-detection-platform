@@ -1,11 +1,16 @@
-"""Demo mode of the dashboard, for a free hosted demo (streamlit_demo.py). Nothing is deployed.
+"""Demo mode of the dashboard, for the public hosted demo (streamlit_demo.py).
 
 Demo mode must show public datasets only, carry a "Demo data" banner, and keep the dashboard
 read-only. Downloads happen only in the entry file, never in the dashboard package.
+
+Streamlit Community Cloud starts the demo from the repository root: streamlit_app.py, with its
+own .streamlit/config.toml and requirements.txt there. The local dashboard's localhost-only
+config in detection-engine/ must never reach the host, and must stay unchanged.
 """
 
 import importlib.util  # loads a Python file that is not in a package
 import os
+import runpy
 import tomllib
 from pathlib import Path
 
@@ -13,11 +18,15 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from soc_engine.dashboard import data
-from soc_engine.datasets import MANIFEST
+from soc_engine.datasets import MANIFEST, is_valid
 
 ENGINE_DIR = Path(__file__).resolve().parents[1]
+REPO_DIR = ENGINE_DIR.parent
 APP_PATH = ENGINE_DIR / "soc_engine" / "dashboard" / "app.py"
 DEMO_PATH = ENGINE_DIR / "streamlit_demo.py"
+HOSTED_ENTRY = REPO_DIR / "streamlit_app.py"
+HOSTED_CONFIG = REPO_DIR / ".streamlit" / "config.toml"
+LOCAL_CONFIG = ENGINE_DIR / ".streamlit" / "config.toml"
 
 
 def load_demo_module():
@@ -125,7 +134,51 @@ def test_the_entry_file_turns_on_demo_mode_and_runs_the_read_only_app(monkeypatc
 def test_demo_requirements_use_the_project_pins():
     project = tomllib.loads((ENGINE_DIR / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     pins = set(project["dependencies"]) | set(project["optional-dependencies"]["dashboard"])
-    lines = (ENGINE_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines()
-    requirements = {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+    assert requirement_pins(ENGINE_DIR / "requirements.txt") == pins
 
-    assert requirements == pins
+
+def requirement_pins(path: Path) -> set[str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+
+
+# ------------------------------------------------ the hosted entry at the repository root
+
+
+def test_the_hosted_requirements_match_the_engine_pins():
+    assert requirement_pins(REPO_DIR / "requirements.txt") == requirement_pins(ENGINE_DIR / "requirements.txt")
+
+
+def test_the_hosted_config_leaves_the_address_to_the_host_and_keeps_the_safe_settings():
+    hosted = tomllib.loads(HOSTED_CONFIG.read_text(encoding="utf-8"))
+    local = tomllib.loads(LOCAL_CONFIG.read_text(encoding="utf-8"))
+
+    assert "address" not in hosted["server"] and "port" not in hosted["server"]
+    assert hosted["server"]["enableStaticServing"] is False
+    assert hosted["client"]["toolbarMode"] == "viewer"
+    assert hosted["runner"]["magicEnabled"] is False
+    assert hosted["theme"] == local["theme"]  # the same checked chart palettes
+    assert local["server"]["address"] == "localhost"  # the local dashboard stays localhost-only
+
+
+def test_the_hosted_entry_runs_the_demo_file(monkeypatch):
+    ran = []
+    monkeypatch.setattr(runpy, "run_path", lambda path, run_name: ran.append((path, run_name)))
+    spec = importlib.util.spec_from_file_location("streamlit_app", HOSTED_ENTRY)
+    spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+    assert ran == [(str(DEMO_PATH), "__main__")]
+
+
+def test_the_hosted_entry_renders_the_public_demo(monkeypatch):
+    if not all(is_valid(item) for item in MANIFEST):
+        pytest.skip("not every public dataset file is downloaded: the entry file would download it")
+    monkeypatch.setenv(data.DEMO_VARIABLE, "0")  # the entry file must switch demo mode on itself
+    monkeypatch.setenv(data.FILES_VARIABLE, "lab-security.evtx")  # and drop files from outside
+
+    app = AppTest.from_file(str(HOSTED_ENTRY), default_timeout=180)
+    app.run()
+
+    assert not app.exception, [item.value for item in app.exception]
+    assert any(warning.value.startswith("Demo data.") for warning in app.warning)
+    assert app.selectbox(key="dataset").options == downloaded_labels()

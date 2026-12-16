@@ -1,0 +1,35 @@
+# Streamlit settings for the PUBLIC hosted demo (streamlit_app.py on Streamlit Community Cloud).
+# Community Cloud runs the app from the repository root and reads this file.
+#
+# The local dashboard does not use this file. It runs from detection-engine/ with its own
+# .streamlit/config.toml (localhost only), and python -m soc_engine.dashboard also passes its
+# settings on the command line.
+#
+# There is no server.address here: on the host, the platform decides where the app listens.
+# For a local try-out from the repository root, pass --server.address localhost.
+#
+# Community Cloud overrides these whatever this file says (docs.streamlit.io, checked
+# 2026-12-16): browser.gatherUsageStats = true, client.showErrorDetails = false,
+# runner.fastReruns = true, server.runOnSave = true, server.enableXsrfProtection = false.
+# The demo has no forms or uploads, so XSRF protection has nothing to protect.
+
+[server]
+headless = true              # open no browser window
+enableStaticServing = false  # serve no files from a static/ folder
+
+[browser]
+gatherUsageStats = false     # honoured on a local try-out; Community Cloud forces true
+
+[client]
+toolbarMode = "viewer"       # hide developer options such as Clear cache
+
+[runner]
+magicEnabled = false         # a bare value in a script is never written to the page
+
+# The same colour-blind-safe chart palettes as detection-engine/.streamlit/config.toml
+# (tests/test_dashboard_demo.py checks they stay identical).
+[theme.light]
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+[theme.dark]
+chartCategoricalColors = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]

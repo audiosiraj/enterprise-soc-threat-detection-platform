@@ -204,6 +204,7 @@ pipeline. It also lists what changed from the original design, and why.
 | `scenarios/` | The six scenarios, each with simulation, detection, investigation and report |
 | `investigation-reports/`, `test-results/`, `screenshots/` | Evidence |
 | `documentation/` | Project plan, learning log, demo video plan, interview preparation |
+| `streamlit_app.py`, `requirements.txt`, `.streamlit/` | Only for the public hosted dashboard demo (public datasets only). The local dashboard runs from `detection-engine/` |
 
 ## Safety and ethics
 

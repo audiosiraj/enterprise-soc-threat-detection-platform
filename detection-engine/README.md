@@ -253,33 +253,36 @@ without a compiler.
 - **Charts.** Each chart has one series in the theme's first chart colour and a table view. The
   light and dark palettes in `config.toml` passed a colour-blind-safety check against
   Streamlit's light and dark backgrounds.
-- **Demo mode, for a free hosted demo (prepared 2026-12-15, not deployed).**
-  - Entry file `streamlit_demo.py` with pinned `requirements.txt` (same pins as `pyproject.toml`).
+- **Demo mode, for the public hosted demo (prepared 2026-12-15, deployment files 2026-12-16).**
+  - `streamlit_demo.py` turns demo mode on and runs the read-only app.
   - Shows only the pinned public datasets, downloaded on first start and kept only if their
     SHA-256 matches. No synthetic samples, no files from the command line, no lab logs, and a
     "Demo data" banner on every page.
   - The download runs in the entry file; the dashboard package still cannot open connections.
-  - Try it locally: `..\.venv\Scripts\python.exe -m streamlit run streamlit_demo.py --server.address localhost`.
-  - **To deploy on Streamlit Community Cloud** (needs your Streamlit account linked to GitHub;
-    not deployed). Checked against docs.streamlit.io on 2026-12-16: the file organisation, app
-    dependencies, status and limitations, deploy, and sharing pages.
-    - Main file `detection-engine/streamlit_demo.py`. Python 3.12, the platform's default
-      ("Advanced settings" in the deploy dialog).
-    - The app runs from the repository root. Dependencies come from the entry file's folder
-      first: `detection-engine/requirements.txt` is used before `pyproject.toml` (the docs
-      advise one dependency file only; both hold the same pins).
-    - The platform also reads `detection-engine/.streamlit/config.toml`, and its values win over
-      a root config.
+  - **Hosted entry at the repository root** (Streamlit Community Cloud runs apps from there):
+    - `streamlit_app.py` runs `streamlit_demo.py`.
+    - `requirements.txt` holds the same pins as this folder's (a test checks this).
+    - `.streamlit/config.toml` has no `server.address`, so the host decides where the app
+      listens. Otherwise it has the same safe settings and palettes as this folder's config.
+    - This folder's localhost-only config is never read on the host, and stays unchanged.
+  - Try the hosted version locally, from the repository root:
+    `.venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.address localhost`.
+    Checked 2026-12-16: healthy, listening on 127.0.0.1 only.
+  - **Streamlit Community Cloud facts** (docs.streamlit.io, checked 2026-12-16):
+    - Main file `streamlit_app.py`, Python 3.12 (the default, under "Advanced settings").
     - **The platform always overrides some settings:** `browser.gatherUsageStats = true`,
       `client.showErrorDetails = false`, `runner.fastReruns = true`, `server.runOnSave = true`
-      and `server.enableXsrfProtection = false`. So the hosted demo does send usage statistics
-      to Streamlit, unlike the local dashboard.
-    - **Open risk:** `server.address = "localhost"` is not on that list, and the docs don't say
-      whether the platform replaces it. If the deployed app doesn't load, check this first. Fix
-      it with a separate demo config, never by changing the local dashboard's setting.
-    - The repository is private. "Only specific people can view this app" keeps the app private
-      (the docs allow one private app at a time). A public app shows public-dataset results
-      only.
+      and `server.enableXsrfProtection = false`. So the hosted demo sends usage statistics to
+      Streamlit, unlike the local dashboard. It has no forms or uploads for XSRF to matter.
+    - **A private repository needs GitHub's `repo` scope,** which covers all private
+      repositories. The docs admit it is more than Streamlit needs; the code itself is read
+      through a read-only deploy key.
+    - Streamlit copies the whole repository to run the app, hosted in the United States.
+      Deleting the app deletes that copy.
+    - An app from a private repository starts private. Make it public in its settings
+      ("Sharing", "This app is public and searchable"). The code stays private.
+    - Apps sleep after 12 hours without traffic. A visitor wakes one with "Yes, get this app
+      back up!".
 
 ## Item 5: live feed (`soc_engine.live`)
 

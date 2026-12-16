@@ -1,0 +1,9 @@
+# Only for the hosted demo on Streamlit Community Cloud (streamlit_app.py), which reads the
+# dependency file next to its entry file. The Python project itself is detection-engine/ (see its
+# pyproject.toml and requirements-dev.txt). detection-engine/tests/test_dashboard_demo.py checks
+# that these pins match detection-engine/requirements.txt.
+python-evtx==0.8.1
+PyYAML==6.0.4
+Jinja2==3.1.6
+streamlit==1.68.0
+altair==6.4.0
