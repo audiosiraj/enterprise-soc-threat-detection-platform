@@ -409,3 +409,15 @@ a managed corporate PC.
   sequence, not exact time. Trust the Wazuh alert time and Sysmon `UtcTime` more than the event's
   `SystemTime`; expect up to about a minute of skew. Time-window rules (e.g. 100102's 10 minutes)
   are not affected at that scale.
+
+## Snapshot cleanup (2026-12-16) ✅
+
+- Deleted, smallest first, with a free-space check before each merge (free space had to exceed
+  the larger of the two disks being merged plus 5 GB): `win11-ep01` `13.3-endpoint-ready-sysmon`,
+  `s1-rerun-ok-2026-12-15`; `soc-server` `13.3-wazuh-agent-ready`, `14-wazuh-4.14.11-healthy`,
+  `13.3-wazuh-sysmon-ingest-ok`, `s1-rerun-ok-2026-12-15`. Also removed two unused leftovers: a
+  1.1 GB saved-state file from 13 Dec and a 2 MB disk from the stuck snapshot of 14 Dec.
+- Kept: `soc-server` `13.2-clean-ubuntu`; `win11-ep01` `13.3-endpoint-ready-no-sysmon` (first
+  snapshot after the Windows install); on both, `s2-ok-2026-12-15`, `phase13-done-2026-12-16`,
+  `end-2026-12-16`, `utc-2026-12-16`.
+- C: free space **31.1 → 90.4 GB**.

@@ -1,0 +1,69 @@
+{
+  "about": "Scenario 3 safe persistence tests. s3-run-tests.ps1 runs them on win11-ep01: each test creates one artefact, waits, then removes it. Nothing is ever started: tasks have no trigger, services are manual and never started, Startup files are deleted before any logon. tests/test_scenario3_plan.py checks the expected rules offline.",
+  "marker": "SOC-LAB-S3",
+  "hold_seconds": 10,
+  "tests": [
+    {
+      "id": "P1", "title": "Scheduled task runs PowerShell", "kind": "attack-sim", "method": "task",
+      "execute": "powershell.exe", "arguments": "-NoProfile -Command Write-Output SOC-LAB-S3-P1",
+      "run_as": "user", "hidden": false,
+      "python": {"PY-PERS-001": "medium"}, "wazuh_custom": 100120, "wazuh_last": 100120
+    },
+    {
+      "id": "P2", "title": "Scheduled task runs a program from a user-writable folder", "kind": "attack-sim", "method": "task",
+      "execute": "C:\\Users\\Public\\soc-lab-s3-p2.exe", "arguments": "",
+      "run_as": "user", "hidden": false,
+      "python": {"PY-PERS-001": "medium"}, "wazuh_custom": 100121, "wazuh_last": 100121
+    },
+    {
+      "id": "P3", "title": "Hidden scheduled task", "kind": "attack-sim", "method": "task",
+      "execute": "C:\\Windows\\System32\\notepad.exe", "arguments": "",
+      "run_as": "user", "hidden": true,
+      "python": {"PY-PERS-001": "medium"}, "wazuh_custom": 100122, "wazuh_last": 100122
+    },
+    {
+      "id": "P4", "title": "Scheduled task runs cmd.exe as SYSTEM", "kind": "attack-sim", "method": "task",
+      "execute": "cmd.exe", "arguments": "/c echo SOC-LAB-S3-P4",
+      "run_as": "system", "hidden": false,
+      "python": {"PY-PERS-001": "high"}, "wazuh_custom": 100123, "wazuh_last": 100123
+    },
+    {
+      "id": "P5", "title": "Run key value pointing at a Program Files program", "kind": "attack-sim", "method": "registry",
+      "value_name": "SOCLabS3P5", "value": "C:\\Program Files\\Windows Defender\\MpCmdRun.exe",
+      "python": {"PY-PERS-002": "low"}, "wazuh_custom": 100124, "wazuh_last": 100124,
+      "note": "Any Run key write alerts at level 10 by design; the Python rule rates this one low."
+    },
+    {
+      "id": "P6", "title": "Run key value starts hidden PowerShell", "kind": "attack-sim", "method": "registry",
+      "value_name": "SOCLabS3P6", "value": "powershell.exe -NoProfile -WindowStyle Hidden -Command Write-Output SOC-LAB-S3-P6",
+      "python": {"PY-PERS-002": "high"}, "wazuh_custom": 100127, "wazuh_last": 100127
+    },
+    {
+      "id": "P7", "title": "Text file in the Startup folder", "kind": "attack-sim", "method": "startup",
+      "file_name": "SOC-LAB-S3-P7.txt", "content": "SOC-LAB-S3-P7 harmless test file",
+      "python": {"PY-PERS-003": "medium"}, "wazuh_custom": 100128, "wazuh_last": 100128
+    },
+    {
+      "id": "P8", "title": "Batch file in the Startup folder", "kind": "attack-sim", "method": "startup",
+      "file_name": "SOC-LAB-S3-P8.bat", "content": "echo SOC-LAB-S3-P8",
+      "python": {"PY-PERS-003": "high"}, "wazuh_custom": 100129, "wazuh_last": 100129
+    },
+    {
+      "id": "P9", "title": "Service whose command runs cmd.exe", "kind": "attack-sim", "method": "service",
+      "service_name": "SOCLabS3P9", "image_path": "cmd.exe /c echo SOC-LAB-S3-P9",
+      "python": {"PY-PERS-004": "high"}, "wazuh_custom": 100130, "wazuh_last": 100130,
+      "note": "Only System 7045 is expected: 4697 needs 'Security System Extension' auditing, which the lab does not enable, so 100131 cannot fire."
+    },
+    {
+      "id": "B1", "title": "Scheduled task runs a Program Files program", "kind": "benign", "method": "task",
+      "execute": "C:\\Program Files\\Windows Defender\\MpCmdRun.exe", "arguments": "-SignatureUpdate",
+      "run_as": "user", "hidden": false,
+      "python": {}, "wazuh_custom": null, "wazuh_last": null
+    },
+    {
+      "id": "B2", "title": "Service runs a Program Files program", "kind": "benign", "method": "service",
+      "service_name": "SOCLabS3B2", "image_path": "\"C:\\Program Files\\Windows Defender\\MpCmdRun.exe\" -h",
+      "python": {}, "wazuh_custom": null, "wazuh_last": null
+    }
+  ]
+}
