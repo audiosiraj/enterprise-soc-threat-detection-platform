@@ -194,7 +194,7 @@ without a compiler.
 ## Phase 10: AI investigation assistant (`soc_engine.assistant`)
 
 - Input: the Phase 9 report data, never raw logs. Output: a separate, git-ignored file in
-  `ai-investigation/output/`, labelled "AI-generated - unverified", next to the engine's
+  `ai-investigation/output/`, labelled "AI-generated, unverified", next to the engine's
   unchanged result.
 - `redaction.py`: stable pseudonyms (HOST-1, USER-1, IP-1 ...) for hosts, accounts, domains,
   internal addresses, SIDs and e-mail addresses. The mapping stays local and restores names in

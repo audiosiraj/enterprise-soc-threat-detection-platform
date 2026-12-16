@@ -476,3 +476,23 @@ To resume, send: "Resume from the 'where we stopped' note in installation/lab-se
     extension). The feed clears only that flag; chain, dates and host name are still checked.
 
 To resume, send: "Resume from the 'where we stopped' note in installation/lab-setup.md".
+
+## Host laptop: Ollama for the AI assistant (item 6, 2026-12-16)
+
+Approved by the user with conditions (official installer, checksum and signature, small model,
+127.0.0.1 only, run only with both VMs off, AI output labelled and kept apart).
+
+- Ollama 0.40.22, per-user install in `%LOCALAPPDATA%\Programs\Ollama` (3.4 GB). Installer and its
+  `sha256sum.txt` in `C:\SOC-Lab\downloads\ollama-v0.40.22\` (installer SHA-256 `540e14f8…d988`,
+  signed by Ollama Inc.).
+- Model `llama3.2:3b` (ID `a80c4f17acd5`, 2.0 GB) in `%USERPROFILE%\.ollama\models`.
+- User environment variable `OLLAMA_HOST=127.0.0.1:11434`. The listener was checked: 127.0.0.1 only.
+- **No auto-start:** the installer's Startup shortcut was moved to
+  `C:\SOC-Lab\downloads\ollama-v0.40.22\Startup-Ollama.lnk.disabled` (move it back to the Startup
+  folder to undo). The tray app (and its auto-update) is not running. Start the server by hand
+  only after `VBoxManage list runningvms` prints nothing; stop it afterwards.
+- RAM while answering (drop in free RAM): about 3.6 GB with the 16,384-token window and 4.9 GB
+  with 24,576; 7.8 GB free again once stopped.
+- Run log, the one-off settings file and SHA-256 sums: `C:\SOC-Lab\evidence\ai-run-2026-12-16\`.
+- To remove it: Settings → Apps → Ollama → Uninstall, then delete `%USERPROFILE%\.ollama` and the
+  `OLLAMA_HOST` user variable.

@@ -2,7 +2,7 @@
 
 The workflow: detection -> correlation -> enrichment -> report (all deterministic) -> assistant
 -> analyst review. The assistant reads a copy of the report and writes a separate file labelled
-"AI-generated - unverified". It cannot change the report, the engine's result or any system:
+"AI-generated, unverified". It cannot change the report, the engine's result or any system:
 it has no tools, and its answer is only text that the checks in answer.py read first.
 """
 
@@ -18,7 +18,7 @@ from soc_engine.reports.markdown import safe
 from soc_engine.reports.render import INCIDENT_ID
 from soc_engine.rules.base import iso_utc
 
-AI_LABEL = "AI-generated - unverified"
+AI_LABEL = "AI-generated, unverified"
 RESULT_FORMAT = "soc-engine-ai-output/1"
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[3] / "ai-investigation" / "output"  # git-ignored
 
