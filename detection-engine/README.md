@@ -8,7 +8,7 @@ The project's independent Python detection engine. Run the commands from this fo
 py -3.13 -m venv ..\.venv                                                    # once
 ..\.venv\Scripts\python.exe -m pip install --only-binary=:all: --no-binary=hexdump -r requirements-dev.txt
 ..\.venv\Scripts\python.exe -m soc_engine.datasets                          # pinned datasets
-..\.venv\Scripts\python.exe -m pytest                                       # 1157 passed (2026-12-16)
+..\.venv\Scripts\python.exe -m pytest                                       # 1164 passed (2026-12-16)
 ```
 
 `hexdump` (needed by python-evtx) is published only as source; it is pure Python and builds

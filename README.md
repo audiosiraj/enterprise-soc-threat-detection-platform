@@ -49,7 +49,7 @@ An enterprise-style mini Security Operations Centre. It combines:
 | 17–19 | Lab | Live rule validation and attack simulations | 🟡 Scenarios 1–5 validated live ([brute force](scenarios/brute-force/README.md), [PowerShell](scenarios/powershell/README.md), [persistence](scenarios/persistence/README.md), [network](scenarios/network-investigation/README.md), [accounts](scenarios/account-monitoring/README.md)). Scenario 6 not run |
 | 20 | Lab | Live feed and response on lab data | 🟡 Live Python feed done ([notes](detection-engine/README.md#item-5-live-feed-soc_enginelive)). Real response actions planned |
 | 21 | Lab | Re-test every detection on our own lab logs | 🟡 Scenarios 1–5 done ([comparison](test-results/lab-detection-comparison.md)). Scenario 6 not run |
-| 22–23 | Wrap-up | Portfolio documentation, interview preparation | 🟡 In progress: [architecture](architecture/README.md), [demo video plan](documentation/demo-video-plan.md) |
+| 22–23 | Wrap-up | Portfolio documentation, interview preparation | 🟡 [Architecture](architecture/README.md), [demo video plan](documentation/demo-video-plan.md) and [interview prep](documentation/interview-prep.md) done. Remaining screenshots and the mock interview pending |
 
 ## What works (tested)
 
@@ -203,7 +203,7 @@ pipeline. It also lists what changed from the original design, and why.
 | `incident-response/` | Playbooks and controlled automation |
 | `scenarios/` | The six scenarios, each with simulation, detection, investigation and report |
 | `investigation-reports/`, `test-results/`, `screenshots/` | Evidence |
-| `documentation/` | Project plan, learning log, demo video plan |
+| `documentation/` | Project plan, learning log, demo video plan, interview preparation |
 
 ## Safety and ethics
 
