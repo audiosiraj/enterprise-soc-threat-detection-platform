@@ -1,0 +1,33 @@
+{
+  "scenario": "4 Network investigation",
+  "endpoint": "win11-ep01",
+  "lab_server": "10.10.10.10",
+  "external_test_ip": "203.0.113.10",
+  "note": "203.0.113.10 is TEST-NET-3 (RFC 5737, documentation only, never real infrastructure). During the run it is a second address on soc-server, reached through a temporary host route on win11-ep01, so every packet stays on the host-only SOC-Lab network. NAT is unplugged on both VMs.",
+  "tests": [
+    {"id": "SETUP", "kind": "setup", "description": "Add the host route 203.0.113.10 -> 10.10.10.10 on win11-ep01"},
+    {"id": "N1", "kind": "attack", "description": "cscript fetches a page from the lab server (script host talking to the network)",
+     "connections": [{"image": "cscript", "ip": "10.10.10.10", "port": 8080, "count": 1, "gap": 0}],
+     "python": {"PY-NET-002": "low"}, "wazuh_model": 100141, "wazuh_live": [100141]},
+    {"id": "N2", "kind": "attack", "description": "cscript looks up a made-up DNS name (lookup fails: no DNS server)",
+     "dns": [{"image": "cscript", "name": "n4-lab-test.invalid"}],
+     "python": {"PY-NET-002": "medium"}, "wazuh_model": 100144, "wazuh_live": [100144]},
+    {"id": "N3", "kind": "attack", "description": "PowerShell opens a TCP connection to an external (non-private) address",
+     "connections": [{"image": "powershell", "ip": "203.0.113.10", "port": 443, "count": 1, "gap": 0}],
+     "python": {"PY-NET-002": "medium"}, "wazuh_model": 100142, "wazuh_live": [100142]},
+    {"id": "N4", "kind": "attack", "description": "cscript fetches a page from an external (non-private) address",
+     "connections": [{"image": "cscript", "ip": "203.0.113.10", "port": 8080, "count": 1, "gap": 0}],
+     "python": {"PY-NET-002": "medium"}, "wazuh_model": 100142, "wazuh_live": [100142]},
+    {"id": "N5", "kind": "attack", "description": "cscript beacons: 7 requests to the lab server, one every 12 s",
+     "connections": [{"image": "cscript", "ip": "10.10.10.10", "port": 8080, "count": 7, "gap": 12}],
+     "python": {"PY-NET-001": "medium", "PY-NET-002": "low"}, "wazuh_model": 100141, "wazuh_live": [100141]},
+    {"id": "N6", "kind": "attack", "description": "PowerShell connects to 20 ports on the lab server within ~10 s (port scan)",
+     "connections": [{"image": "powershell", "ip": "10.10.10.10", "port": 20001, "count": 20, "gap": 0.3}],
+     "python": {"PY-NET-002": "low", "PY-NET-003": "medium"}, "wazuh_model": 100140, "wazuh_live": [100140],
+     "wazuh_stateful": "100145 may NOT fire: it counts only events whose final rule is 61605, and PowerShell connections end at 100140 (documented known risk)"},
+    {"id": "B1", "kind": "benign", "description": "PowerShell connects to 10 ports on the lab server (below the 15-port scan threshold)",
+     "connections": [{"image": "powershell", "ip": "10.10.10.10", "port": 20001, "count": 10, "gap": 0.3}],
+     "python": {"PY-NET-002": "low"}, "wazuh_model": 100140, "wazuh_live": [100140]},
+    {"id": "CLEANUP", "kind": "setup", "description": "Remove the host route and the temporary VBS file"}
+  ]
+}
